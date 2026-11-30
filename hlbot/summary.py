@@ -42,6 +42,18 @@ def summarize_wallet(
         f"funding {fmt.usd(fund, True)}"
     )
     lines.append(f"  Net {period} {fmt.usd(realized - fees + fund, True)} · {len(fills)} fills, volume {fmt.usd(volume)}")
+    by_coin: dict[str, float] = {}
+    for x in funding:
+        delta = x.get("delta") or {}
+        coin = delta.get("coin", "?")
+        by_coin[coin] = by_coin.get(coin, 0.0) + fmt.f(delta.get("usdc"))
+    if by_coin:
+        ranked = sorted(by_coin.items(), key=lambda kv: kv[1])
+        lines.append(
+            f"  Funding {period}: "
+            + ", ".join(f"{coin} {fmt.usd(v, True)}" for coin, v in ranked)
+            + f" ({len(funding)} payments)"
+        )
     if positions:
         parts = []
         for p in positions:

@@ -18,10 +18,11 @@ def test_summary():
         "main",
         state(position(upnl="10"), account="1100"),
         [{"closedPnl": "50", "fee": "2", "sz": "1", "px": "100"}],
-        [{"delta": {"usdc": "-1"}}],
+        [{"delta": {"coin": "xyz:MSTR", "usdc": "-1"}}, {"delta": {"coin": "BTC", "usdc": "0.5"}}],
         1000.0,
     )
-    assert "+$100.00 (+10.00%)" in out and "Net 24h +$47.00" in out
+    assert "+$100.00 (+10.00%)" in out and "Net 24h +$47.50" in out
+    assert "Funding 24h: xyz:MSTR -$1.00, BTC +$0.50 (2 payments)" in out
 
 
 class Recorder:

@@ -4,7 +4,7 @@ A **read-only** Telegram bot that watches one or more Hyperliquid wallets and pu
 
 ## What it does
 
-By default you get full fills, liquidation alerts, funding payments, and daily and weekly summaries. TP/SL, cancel and PnL alerts can be switched on with `/alerts`.
+By default you get full fills, liquidation alerts, and daily and weekly summaries (with funding per coin). TP/SL, cancel, PnL and per-payment funding alerts can be switched on with `/alerts`.
 
 **Real-time alerts** (WebSocket, one connection per wallet, auto-reconnect)
 - ✅ **Order filled**: sent once the order is completely filled, with coin, direction, size, average price, realized PnL and fee (all partial fills combined). Turn on `partial_fills` to get every partial fill as it happens.
@@ -38,8 +38,8 @@ Alert settings (`/alerts`):
 
 | Name | Default | Meaning |
 | --- | --- | --- |
-| `fills`, `liq`, `funding` | on | Full-fill alerts, liquidation warnings, funding payments |
-| `partial_fills`, `orders`, `pnl` | off | Partial fills, TP/SL/cancel/reject, PnL thresholds |
+| `fills`, `liq` | on | Full-fill alerts, liquidation warnings |
+| `partial_fills`, `orders`, `pnl`, `funding` | off | Partial fills, TP/SL/cancel/reject, PnL thresholds, every funding payment (summaries always include funding per coin) |
 | `liq_pct` | 10 | Warn when price is within this % of liquidation |
 | `pnl_usd` | 500 | uPnL step in USD (0 = off) |
 | `pnl_pct` | 10 | ROE step in % (0 = off) |
