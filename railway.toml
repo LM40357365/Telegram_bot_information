@@ -1,0 +1,8 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "python -m hlbot"
+restartPolicyType = "ALWAYS"
+numReplicas = 1
