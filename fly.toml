@@ -1,0 +1,20 @@
+# Fly.io config. Run `fly launch --no-deploy --copy-config` and pick your own app name.
+app = "hyperliquid-telegram-bot"
+primary_region = "ams"
+
+[build]
+
+[env]
+  DB_PATH = "/data/bot.db"
+
+# The bot only makes outbound connections, so there is no [http_service].
+[processes]
+  app = "python -m hlbot"
+
+[[mounts]]
+  source = "bot_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
