@@ -10,8 +10,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY hlbot ./hlbot
 
-RUN useradd --create-home bot && mkdir -p /data && chown bot /data
-USER bot
-VOLUME ["/data"]
+# Data dir for SQLite. Mount a volume here (docker-compose / Fly / Railway).
+# No VOLUME instruction and no non-root user: Railway rejects VOLUME, and its
+# volumes are mounted root-owned.
+RUN mkdir -p /data
 
 CMD ["python", "-m", "hlbot"]
