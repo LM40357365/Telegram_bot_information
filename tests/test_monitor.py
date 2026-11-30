@@ -40,6 +40,7 @@ class FakeHL:
 
 
 async def test_monitor_flow(db, sink):
+    db.set("pnl", True)
     hl = FakeHL()
     m = Monitor(db, hl, AlertRouter(db, sink), sink, 30)
     hl.state = state(position(liq="50", upnl="100", roe="0.05"))

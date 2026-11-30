@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS state (
 
 # name -> (type, description)
 SETTINGS: dict[str, tuple[type, str]] = {
-    "fills": (bool, "Alert on order fills"),
+    "fills": (bool, "Alert when an order is completely filled"),
+    "partial_fills": (bool, "Also alert on every partial fill as it happens"),
     "orders": (bool, "Alert on TP/SL triggers, cancels and rejects"),
     "liq": (bool, "Liquidation distance warnings"),
     "pnl": (bool, "Unrealized PnL threshold alerts"),
@@ -58,10 +59,11 @@ class Database:
         self.conn.commit()
         self.defaults: dict[str, Any] = {
             "fills": True,
-            "orders": True,
+            "partial_fills": False,
+            "orders": False,
             "liq": True,
-            "pnl": True,
-            "funding": True,
+            "pnl": False,
+            "funding": False,
             "liq_pct": config.liq_warn_pct,
             "pnl_usd": config.pnl_step_usd,
             "pnl_pct": config.pnl_step_pct,

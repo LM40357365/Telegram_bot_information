@@ -82,7 +82,7 @@ class Config:
     pnl_step_usd: float = 500.0
     pnl_step_pct: float = 10.0
     funding_min_usd: float = 1.0
-    daily_summary_time: str = "08:00"
+    daily_summary_time: str = "off"
     monitor_interval: float = 30.0
     log_level: str = "INFO"
 
@@ -107,7 +107,7 @@ class Config:
             raise ConfigError("TELEGRAM_CHAT_ID must be your numeric Telegram chat ID") from exc
 
         tz_name = os.getenv("TIMEZONE", "UTC").strip() or "UTC"
-        summary = os.getenv("DAILY_SUMMARY_TIME", "08:00").strip()
+        summary = os.getenv("DAILY_SUMMARY_TIME", "off").strip() or "off"
         parse_hhmm(summary)  # validate early
 
         return cls(

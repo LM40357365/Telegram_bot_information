@@ -4,8 +4,10 @@ A **read-only** Telegram bot that watches one or more Hyperliquid wallets and pu
 
 ## What it does
 
+By default only full fills and liquidation alerts are on; switch the others on with `/alerts`.
+
 **Real-time alerts** (WebSocket, one connection per wallet, auto-reconnect)
-- ✅ **Order filled**: coin, direction, size, average price, realized PnL and fee. Partial fills of one order are merged into one message.
+- ✅ **Order filled**: sent once the order is completely filled, with coin, direction, size, average price, realized PnL and fee (all partial fills combined). Turn on `partial_fills` to get every partial fill as it happens.
 - 🎯🛑 **TP/SL triggered**, and ✖️ **order cancelled or rejected** (including margin cancels and liquidation cancels).
 - 💀 **Liquidation** events, always sent even if other alerts are off.
 - 💸 **Funding payments** above a minimum amount.
@@ -35,12 +37,13 @@ Alert settings (`/alerts`):
 
 | Name | Default | Meaning |
 | --- | --- | --- |
-| `fills`, `orders`, `liq`, `pnl`, `funding` | on | Turn each alert type on/off |
+| `fills`, `liq` | on | Full-fill alerts and liquidation warnings |
+| `partial_fills`, `orders`, `pnl`, `funding` | off | Partial fills, TP/SL/cancel/reject, PnL thresholds, funding |
 | `liq_pct` | 10 | Warn when price is within this % of liquidation |
 | `pnl_usd` | 500 | uPnL step in USD (0 = off) |
 | `pnl_pct` | 10 | ROE step in % (0 = off) |
 | `funding_min` | 1 | Only alert funding payments of at least this many USD |
-| `summary` | 08:00 | Daily summary time in `TIMEZONE`, or `off` |
+| `summary` | off | Daily summary time in `TIMEZONE`, or `off` |
 
 Settings and already-sent alerts are stored in SQLite, so you don't get duplicate alerts after a restart or reconnect.
 
@@ -113,7 +116,7 @@ Optional settings like `TIMEZONE` or `LIQ_WARN_PCT` can go under `[env]` in `fly
 | `HL_TESTNET` | no | `false` | Use the Hyperliquid testnet |
 | `DB_PATH` | no | `./data/bot.db` | SQLite file |
 | `TIMEZONE` | no | `UTC` | IANA name, e.g. `Europe/Amsterdam` |
-| `LIQ_WARN_PCT`, `PNL_STEP_USD`, `PNL_STEP_PCT`, `FUNDING_MIN_USD`, `DAILY_SUMMARY_TIME` | no | 10, 500, 10, 1, 08:00 | Starting values. `/alerts` overrides them |
+| `LIQ_WARN_PCT`, `PNL_STEP_USD`, `PNL_STEP_PCT`, `FUNDING_MIN_USD`, `DAILY_SUMMARY_TIME` | no | 10, 500, 10, 1, off | Starting values. `/alerts` overrides them |
 | `MONITOR_INTERVAL` | no | `30` | Seconds between liquidation/PnL checks (min 5) |
 | `LOG_LEVEL` | no | `INFO` | |
 
