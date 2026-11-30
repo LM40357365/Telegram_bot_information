@@ -58,6 +58,8 @@ class HyperliquidClient:
         self._lock = threading.Lock()
         self._dexs: list[str] | None = None
         self._dexs_at = 0.0
+        # requests' connection pool holds 10 connections; stay under it
+        self._sem = asyncio.Semaphore(8)
 
     def _client(self) -> Info:
         # Info() fetches market metadata on construction, so build it lazily
@@ -71,7 +73,8 @@ class HyperliquidClient:
         def run() -> Any:
             return getattr(self._client(), method)(*args)
 
-        return await asyncio.to_thread(run)
+        async with self._sem:
+            return await asyncio.to_thread(run)
 
     async def perp_dexs(self) -> list[str]:
         """All perp dexes: "" (main) plus builder-deployed (HIP-3) ones like "xyz".
