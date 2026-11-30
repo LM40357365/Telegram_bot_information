@@ -141,5 +141,6 @@ hlbot/
 ```
 
 Notes:
+- Positions, orders and prices are read from every perp dex, including builder-deployed (HIP-3) markets such as `xyz:MSTR` on trade.xyz.
 - Liquidation distance uses the mid price from `allMids`, which tracks the mark price closely but isn't identical.
 - Alerts use hysteresis so a price hovering around a threshold doesn't spam you.

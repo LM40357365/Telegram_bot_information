@@ -49,3 +49,38 @@ async def test_ws_dispatch():
     await s._dispatch("not json")
     assert [c[0] for c in rec.calls] == ["fills", "orders", "events"]
     assert rec.calls[0][1][2] is True
+
+
+def test_merge_states_across_dexes():
+    from hlbot.hl import merge_states
+
+    main = state(position(coin="BTC"), account="100")
+    xyz = state(position(coin="xyz:MSTR", szi="-5"), account="50")
+    m = merge_states([main, xyz])
+    assert [ap["position"]["coin"] for ap in m["assetPositions"]] == ["BTC", "xyz:MSTR"]
+    assert float(m["marginSummary"]["accountValue"]) == 150
+    assert merge_states([main]) is main
+
+
+async def test_client_queries_every_dex(monkeypatch):
+    from hlbot.hl import HyperliquidClient
+
+    calls = []
+
+    class FakeInfo:
+        def perp_dexs(self):
+            return [None, {"name": "xyz"}]
+
+        def user_state(self, address, dex=""):
+            calls.append(dex)
+            coin = "xyz:MSTR" if dex else "BTC"
+            return state(position(coin=coin), account="10")
+
+        def all_mids(self, dex=""):
+            return {"xyz:MSTR": "80"} if dex else {"BTC": "100"}
+
+    c = HyperliquidClient("http://x")
+    c._info = FakeInfo()
+    s = await c.user_state(ADDR)
+    assert sorted(calls) == ["", "xyz"] and len(s["assetPositions"]) == 2
+    assert await c.all_mids() == {"BTC": "100", "xyz:MSTR": "80"}
