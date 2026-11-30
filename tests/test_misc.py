@@ -84,3 +84,20 @@ async def test_client_queries_every_dex(monkeypatch):
     s = await c.user_state(ADDR)
     assert sorted(calls) == ["", "xyz"] and len(s["assetPositions"]) == 2
     assert await c.all_mids() == {"BTC": "100", "xyz:MSTR": "80"}
+
+
+def test_weekly_summary_period():
+    out = summarize_wallet("main", state(account="100"), [], [], 90.0, "7d")
+    assert "Last 7d" in out and "vs last week" in out
+
+
+def test_weekly_job_scheduled(config):
+    from hlbot.bot import HyperliquidBot
+
+    config.bot_token = "1:abc"
+    b = HyperliquidBot(config)
+    b.schedule_summary()
+    names = sorted(j.name for j in b.app.job_queue.jobs())
+    assert names == ["daily_summary", "weekly_summary"]
+    weekly = b.app.job_queue.get_jobs_by_name("weekly_summary")[0]
+    assert weekly.job.trigger.fields[4].expressions[0].first == 0  # APScheduler: Monday = 0

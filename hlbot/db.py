@@ -46,6 +46,7 @@ SETTINGS: dict[str, tuple[type, str]] = {
     "pnl_pct": (float, "Alert each time ROE crosses a multiple of X% (0 = off)"),
     "funding_min": (float, "Only alert funding payments of at least $X"),
     "summary": (str, "Daily summary time HH:MM, or 'off'"),
+    "weekly": (str, "Weekly summary day and time, e.g. 'mon 08:00', or 'off'"),
 }
 
 
@@ -63,12 +64,13 @@ class Database:
             "orders": False,
             "liq": True,
             "pnl": False,
-            "funding": False,
+            "funding": True,
             "liq_pct": config.liq_warn_pct,
             "pnl_usd": config.pnl_step_usd,
             "pnl_pct": config.pnl_step_pct,
             "funding_min": config.funding_min_usd,
             "summary": config.daily_summary_time,
+            "weekly": config.weekly_summary,
         }
         # Wallets from the environment are always present.
         for address, label in config.wallets:

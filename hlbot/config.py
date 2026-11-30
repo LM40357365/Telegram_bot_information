@@ -60,6 +60,23 @@ def parse_hhmm(value: str) -> time | None:
     return time(int(m.group(1)), int(m.group(2)))
 
 
+WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+
+def parse_weekly(value: str) -> tuple[int, time] | None:
+    """Parse 'mon 08:00' into (weekday, time) with Monday = 0, or None for 'off'."""
+    value = value.strip().lower()
+    if value in ("", "off", "none", "disabled"):
+        return None
+    parts = value.split()
+    if len(parts) != 2 or parts[0][:3] not in WEEKDAYS:
+        raise ConfigError(f"Invalid weekly time {value!r}, expected e.g. 'mon 08:00' or 'off'")
+    at = parse_hhmm(parts[1])
+    if at is None:
+        raise ConfigError(f"Invalid weekly time {value!r}")
+    return WEEKDAYS.index(parts[0][:3]), at
+
+
 def _float(name: str, default: float) -> float:
     raw = os.getenv(name, "").strip()
     if not raw:
@@ -82,7 +99,8 @@ class Config:
     pnl_step_usd: float = 500.0
     pnl_step_pct: float = 10.0
     funding_min_usd: float = 1.0
-    daily_summary_time: str = "off"
+    daily_summary_time: str = "08:00"
+    weekly_summary: str = "mon 08:00"
     monitor_interval: float = 30.0
     log_level: str = "INFO"
 
@@ -107,7 +125,9 @@ class Config:
             raise ConfigError("TELEGRAM_CHAT_ID must be your numeric Telegram chat ID") from exc
 
         tz_name = os.getenv("TIMEZONE", "UTC").strip() or "UTC"
-        summary = os.getenv("DAILY_SUMMARY_TIME", "off").strip() or "off"
+        summary = os.getenv("DAILY_SUMMARY_TIME", "08:00").strip() or "off"
+        weekly = os.getenv("WEEKLY_SUMMARY", "mon 08:00").strip() or "off"
+        parse_weekly(weekly)
         parse_hhmm(summary)  # validate early
 
         return cls(
@@ -122,6 +142,7 @@ class Config:
             pnl_step_pct=_float("PNL_STEP_PCT", 10.0),
             funding_min_usd=_float("FUNDING_MIN_USD", 1.0),
             daily_summary_time=summary,
+            weekly_summary=weekly,
             monitor_interval=max(5.0, _float("MONITOR_INTERVAL", 30.0)),
             log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper(),
         )

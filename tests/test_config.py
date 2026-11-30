@@ -25,3 +25,14 @@ def test_parse_hhmm():
     assert parse_hhmm("off") is None
     with pytest.raises(ConfigError):
         parse_hhmm("25:00")
+
+
+def test_parse_weekly():
+    from hlbot.config import parse_weekly
+
+    day, at = parse_weekly("Mon 08:00")
+    assert day == 0 and at.hour == 8
+    assert parse_weekly("sunday 20:30")[0] == 6
+    assert parse_weekly("off") is None
+    with pytest.raises(ConfigError):
+        parse_weekly("someday 08:00")

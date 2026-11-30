@@ -4,7 +4,7 @@ A **read-only** Telegram bot that watches one or more Hyperliquid wallets and pu
 
 ## What it does
 
-By default only full fills and liquidation alerts are on; switch the others on with `/alerts`.
+By default you get full fills, liquidation alerts, funding payments, and daily and weekly summaries. TP/SL, cancel and PnL alerts can be switched on with `/alerts`.
 
 **Real-time alerts** (WebSocket, one connection per wallet, auto-reconnect)
 - ✅ **Order filled**: sent once the order is completely filled, with coin, direction, size, average price, realized PnL and fee (all partial fills combined). Turn on `partial_fills` to get every partial fill as it happens.
@@ -16,6 +16,7 @@ By default only full fills and liquidation alerts are on; switch the others on w
 - ⚠️ **Liquidation distance**: a warning when the mark price comes within `liq_pct` % of your liquidation price, a 🚨 critical alert at half that, and an all-clear once it's safe again.
 - 🟢🔴 **PnL thresholds**: an alert every time a position's uPnL crosses a multiple of `pnl_usd` (e.g. ±$500, ±$1,000) or its ROE crosses a multiple of `pnl_pct` (e.g. ±10%, ±20%).
 - 📊 **Daily summary** at a set time: account value and change, 24h realized PnL, fees, funding and open positions.
+- 🗓 **Weekly summary** (Monday 08:00 by default) with the same figures over 7 days.
 
 **Commands**
 
@@ -26,7 +27,7 @@ By default only full fills and liquidation alerts are on; switch the others on w
 | `/orders` | Open orders, including TP/SL triggers |
 | `/balance` | Account value, margin use, leverage, spot balances |
 | `/fills [n]` | Last n fills (default 10) |
-| `/summary` | The daily summary right now |
+| `/summary [week]` | The daily (or weekly) summary right now |
 | `/alerts` | Show settings; `/alerts <name> <value>` to change one |
 | `/wallets`, `/addwallet 0x… label`, `/removewallet label` | Manage watched wallets (subaccounts, vaults) |
 | `/status` | WebSocket and API health |
@@ -37,13 +38,14 @@ Alert settings (`/alerts`):
 
 | Name | Default | Meaning |
 | --- | --- | --- |
-| `fills`, `liq` | on | Full-fill alerts and liquidation warnings |
-| `partial_fills`, `orders`, `pnl`, `funding` | off | Partial fills, TP/SL/cancel/reject, PnL thresholds, funding |
+| `fills`, `liq`, `funding` | on | Full-fill alerts, liquidation warnings, funding payments |
+| `partial_fills`, `orders`, `pnl` | off | Partial fills, TP/SL/cancel/reject, PnL thresholds |
 | `liq_pct` | 10 | Warn when price is within this % of liquidation |
 | `pnl_usd` | 500 | uPnL step in USD (0 = off) |
 | `pnl_pct` | 10 | ROE step in % (0 = off) |
 | `funding_min` | 1 | Only alert funding payments of at least this many USD |
-| `summary` | off | Daily summary time in `TIMEZONE`, or `off` |
+| `summary` | 08:00 | Daily summary time in `TIMEZONE`, or `off` |
+| `weekly` | mon 08:00 | Weekly summary day and time, or `off` |
 
 Settings and already-sent alerts are stored in SQLite, so you don't get duplicate alerts after a restart or reconnect.
 
@@ -116,7 +118,7 @@ Optional settings like `TIMEZONE` or `LIQ_WARN_PCT` can go under `[env]` in `fly
 | `HL_TESTNET` | no | `false` | Use the Hyperliquid testnet |
 | `DB_PATH` | no | `./data/bot.db` | SQLite file |
 | `TIMEZONE` | no | `UTC` | IANA name, e.g. `Europe/Amsterdam` |
-| `LIQ_WARN_PCT`, `PNL_STEP_USD`, `PNL_STEP_PCT`, `FUNDING_MIN_USD`, `DAILY_SUMMARY_TIME` | no | 10, 500, 10, 1, off | Starting values. `/alerts` overrides them |
+| `LIQ_WARN_PCT`, `PNL_STEP_USD`, `PNL_STEP_PCT`, `FUNDING_MIN_USD`, `DAILY_SUMMARY_TIME`, `WEEKLY_SUMMARY` | no | 10, 500, 10, 1, 08:00, mon 08:00 | Starting values. `/alerts` overrides them |
 | `MONITOR_INTERVAL` | no | `30` | Seconds between liquidation/PnL checks (min 5) |
 | `LOG_LEVEL` | no | `INFO` | |
 

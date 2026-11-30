@@ -22,7 +22,7 @@ from telegram.ext import (
 
 from . import fmt
 from .alerts import AlertRouter
-from .config import Config, ConfigError, is_address, parse_hhmm
+from .config import WEEKDAYS, Config, ConfigError, is_address, parse_hhmm, parse_weekly
 from .db import SETTINGS, Database
 from .hl import HyperliquidClient
 from .monitor import Monitor
@@ -39,7 +39,7 @@ COMMANDS = [
     ("orders", "Open orders, including TP/SL"),
     ("balance", "Account value, margin and spot balances"),
     ("fills", "Recent fills, e.g. /fills 20"),
-    ("summary", "Daily summary right now"),
+    ("summary", "Daily summary now; /summary week for the weekly one"),
     ("alerts", "Show or change alert settings"),
     ("wallets", "List watched wallets"),
     ("addwallet", "Watch another address: /addwallet 0x… label"),
@@ -51,17 +51,18 @@ COMMANDS = [
 HELP = """<b>Hyperliquid alert bot</b> (read-only)
 
 <b>Snapshots</b>
-/positions · /pnl · /orders · /balance · /fills [n] · /summary
+/positions · /pnl · /orders · /balance · /fills [n] · /summary [week]
 Add a wallet label to any of these to show just that wallet, e.g. <code>/positions main</code>.
 
 <b>Alerts</b> (pushed automatically)
-Fills, TP/SL triggers, cancels and rejects, liquidation warnings, liquidations, PnL thresholds, funding payments and a daily summary.
+Full fills, liquidation warnings, liquidations, funding payments, and daily and weekly summaries. TP/SL, cancel and PnL alerts can be turned on too.
 
 /alerts shows the settings. Change one with e.g.
 <code>/alerts liq_pct 8</code>
 <code>/alerts pnl_usd 250</code>
 <code>/alerts funding off</code>
 <code>/alerts summary 09:30</code>
+<code>/alerts weekly sun 20:00</code>
 
 <b>Wallets</b>
 /wallets · /addwallet 0x… [label] · /removewallet label
@@ -154,16 +155,30 @@ class HyperliquidBot:
         for job in jq.get_jobs_by_name("daily_summary"):
             job.schedule_removal()
         at = parse_hhmm(self.db.get("summary"))
-        if at is None:
-            return
-        jq.run_daily(
-            self._summary_job,
-            time=dtime(at.hour, at.minute, tzinfo=self.config.timezone),
-            name="daily_summary",
-        )
+        if at is not None:
+            jq.run_daily(
+                self._summary_job,
+                time=dtime(at.hour, at.minute, tzinfo=self.config.timezone),
+                name="daily_summary",
+            )
+
+        for job in jq.get_jobs_by_name("weekly_summary"):
+            job.schedule_removal()
+        weekly = parse_weekly(self.db.get("weekly"))
+        if weekly is not None:
+            day, wat = weekly
+            jq.run_daily(
+                self._weekly_job,
+                time=dtime(wat.hour, wat.minute, tzinfo=self.config.timezone),
+                days=((day + 1) % 7,),  # PTB counts days from Sunday = 0
+                name="weekly_summary",
+            )
 
     async def _summary_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
         await self.send(await build_summary(self.db, self.hl, update_baseline=True))
+
+    async def _weekly_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
+        await self.send(await build_summary(self.db, self.hl, update_baseline=True, weekly=True))
 
     async def _prune_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
         removed = self.db.prune_sent()
@@ -284,7 +299,10 @@ class HyperliquidBot:
         await self._for_wallets(update, args, render)
 
     async def cmd_summary(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-        await self.reply(update, await build_summary(self.db, self.hl, update_baseline=False))
+        weekly = bool(context.args) and context.args[0].lower().startswith("week")
+        await self.reply(
+            update, await build_summary(self.db, self.hl, update_baseline=False, weekly=weekly)
+        )
 
     async def cmd_alerts(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         args = context.args
@@ -308,6 +326,13 @@ class HyperliquidBot:
                 if value < 0:
                     await self.reply(update, "That needs a positive number.")
                     return
+            elif name == "weekly":
+                try:
+                    weekly = parse_weekly(raw)
+                except ConfigError as exc:
+                    await self.reply(update, escape(str(exc)))
+                    return
+                value = "off" if weekly is None else f"{WEEKDAYS[weekly[0]]} {weekly[1].strftime('%H:%M')}"
             else:
                 try:
                     at = parse_hhmm(raw)
@@ -316,7 +341,7 @@ class HyperliquidBot:
                     return
                 value = "off" if at is None else at.strftime("%H:%M")
             self.db.set(name, value)
-            if name == "summary":
+            if name in ("summary", "weekly"):
                 self.schedule_summary()
             await self.reply(update, f"✅ <b>{name}</b> set to <b>{escape(self._show(value))}</b>")
             return
