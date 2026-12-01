@@ -1,0 +1,371 @@
+{
+ "price": 0.29884314557608516,
+ "price_history": [
+  {
+   "timestamp": 1795478376000,
+   "value": 0.17194187352247634
+  },
+  {
+   "timestamp": 1796029014000,
+   "value": 0.23715118819762318
+  },
+  {
+   "timestamp": 1796115422000,
+   "value": 0.29884314557608516
+  }
+ ],
+ "supply": {
+  "amountBurned": "5471094.323201187891999726",
+  "amountStaked": "58947359.766881459619015911",
+  "circulatingSupply": "319743932.446660584814161156"
+ },
+ "volume": {
+  "volume": 35487566
+ },
+ "burn_sources": {
+  "sources": [
+   {
+    "burner": {
+     "address": "0xAA3b",
+     "type": "wallet"
+    },
+    "chain": "hypercore",
+    "days": [
+     {
+      "kntqAmount": 14848.149016120004,
+      "time": 1795392000000
+     },
+     {
+      "kntqAmount": 23570.269255140003,
+      "time": 1795478400000
+     },
+     {
+      "kntqAmount": 50302.84334615,
+      "time": 1795564800000
+     },
+     {
+      "kntqAmount": 62535.75431065,
+      "time": 1795651200000
+     },
+     {
+      "kntqAmount": 14204.25006109,
+      "time": 1795737600000
+     },
+     {
+      "kntqAmount": 35037.476587070014,
+      "time": 1795824000000
+     },
+     {
+      "kntqAmount": 65981.08089222999,
+      "time": 1795910400000
+     },
+     {
+      "kntqAmount": 38146.08903475999,
+      "time": 1795996800000
+     },
+     {
+      "kntqAmount": 14737.276680570001,
+      "time": 1796083200000
+     }
+    ]
+   },
+   {
+    "burner": {
+     "address": "0x5117",
+     "type": "wallet"
+    },
+    "chain": "hypercore",
+    "days": [
+     {
+      "kntqAmount": 16856.300204,
+      "time": 1795564800000
+     },
+     {
+      "kntqAmount": 19173.529609,
+      "time": 1795737600000
+     },
+     {
+      "kntqAmount": 19365.707724,
+      "time": 1795996800000
+     }
+    ]
+   },
+   {
+    "burner": {
+     "type": "token-info"
+    },
+    "chain": "elysium",
+    "days": [
+     {
+      "kntqAmount": 1000,
+      "time": 1795824000000
+     }
+    ]
+   }
+  ]
+ },
+ "ecosystem": {
+  "projects": [
+   {
+    "kind": "project",
+    "title": "Banana Gun",
+    "days": [],
+    "totals": {
+     "usdValue": 0
+    }
+   },
+   {
+    "kind": "project",
+    "title": "Oxley",
+    "days": [],
+    "totals": null
+   },
+   {
+    "kind": "project",
+    "title": "Markets.xyz",
+    "days": [
+     {
+      "burnedKntqAmount": 2126.0,
+      "kntqAmount": 2127.5,
+      "lockedKntqAmount": 0,
+      "time": 1795564800000,
+      "usdValue": 329.0
+     },
+     {
+      "burnedKntqAmount": 1612.2,
+      "kntqAmount": 1613.4,
+      "lockedKntqAmount": 0,
+      "time": 1795996800000,
+      "usdValue": 385.1
+     }
+    ],
+    "totals": {
+     "usdValue": 52711.33
+    }
+   },
+   {
+    "kind": "project",
+    "title": "Montra",
+    "days": [
+     {
+      "burnedKntqAmount": 0,
+      "kntqAmount": 210945.75,
+      "lockedKntqAmount": 240023.69,
+      "time": 1795824000000,
+      "usdValue": 42373.88
+     },
+     {
+      "burnedKntqAmount": 0,
+      "kntqAmount": 81359.74,
+      "lockedKntqAmount": 103092.24,
+      "time": 1796083200000,
+      "usdValue": 21792.64
+     }
+    ],
+    "totals": {
+     "usdValue": 387002.89
+    }
+   },
+   {
+    "kind": "project",
+    "title": "Ascend",
+    "days": [
+     {
+      "kntqAmount": 182815.6,
+      "time": 1795046400000,
+      "usdValue": 39983.45
+     }
+    ],
+    "totals": {
+     "usdValue": 145705.44
+    }
+   },
+   {
+    "kind": "sequencer",
+    "title": "",
+    "days": [],
+    "totals": {
+     "usdValue": 80400.39
+    }
+   }
+  ]
+ },
+ "buyback_fills": {
+  "items": [
+   {
+    "px": "0.1679627",
+    "side": "B",
+    "sz": "14858.55",
+    "time": 1795392000000
+   },
+   {
+    "px": "0.16898766",
+    "side": "B",
+    "sz": "23586.78",
+    "time": 1795478400000
+   },
+   {
+    "px": "0.15464072",
+    "side": "B",
+    "sz": "50338.08",
+    "time": 1795564800000
+   },
+   {
+    "px": "0.16359268",
+    "side": "B",
+    "sz": "62579.56",
+    "time": 1795651200000
+   },
+   {
+    "px": "0.20935549",
+    "side": "B",
+    "sz": "14214.2",
+    "time": 1795737600000
+   },
+   {
+    "px": "0.19298264",
+    "side": "B",
+    "sz": "35062.02",
+    "time": 1795824000000
+   },
+   {
+    "px": "0.21186927",
+    "side": "B",
+    "sz": "66027.3",
+    "time": 1795910400000
+   },
+   {
+    "px": "0.23868894",
+    "side": "B",
+    "sz": "38172.81",
+    "time": 1795996800000
+   },
+   {
+    "px": "0.2728038",
+    "side": "B",
+    "sz": "14747.6",
+    "time": 1796083200000
+   }
+  ]
+ },
+ "elysium": {
+  "daily": [
+   {
+    "date": "2026-12-01",
+    "kntq_bought": "0.0",
+    "kntq_burned": "0.0",
+    "received": "162.40",
+    "usd_spent": "0.0"
+   },
+   {
+    "date": "2026-11-30",
+    "kntq_bought": "34441.38845004",
+    "kntq_burned": "34441.38845004",
+    "received": "544.5783873842610835",
+    "usd_spent": "8217.26545846"
+   },
+   {
+    "date": "2026-11-29",
+    "kntq_bought": "42785.70435307",
+    "kntq_burned": "42785.70435307",
+    "received": "414.003538111843645",
+    "usd_spent": "9305.64587962"
+   },
+   {
+    "date": "2026-11-28",
+    "kntq_bought": "22497.16835793",
+    "kntq_burned": "22497.16835793",
+    "received": "268.5801422236178865",
+    "usd_spent": "4303.849304"
+   },
+   {
+    "date": "2026-11-27",
+    "kntq_bought": "11172.76027833",
+    "kntq_burned": "11172.76027833",
+    "received": "276.9095207517250135",
+    "usd_spent": "2334.72453168"
+   },
+   {
+    "date": "2026-11-26",
+    "kntq_bought": "14056.20052406",
+    "kntq_burned": "14056.20052406",
+    "received": "138.3020703559713185",
+    "usd_spent": "2182.70536566"
+   },
+   {
+    "date": "2026-11-25",
+    "kntq_bought": "43911.57604513",
+    "kntq_burned": "43911.57604513",
+    "received": "60.7045014605916675",
+    "usd_spent": "6762.74816651"
+   },
+   {
+    "date": "2026-11-24",
+    "kntq_bought": "0.0",
+    "kntq_burned": "0.0",
+    "received": "49.001615804406347",
+    "usd_spent": "0.0"
+   },
+   {
+    "date": "2026-11-23",
+    "kntq_bought": "1320.89936252",
+    "kntq_burned": "1320.89936252",
+    "received": "259.68",
+    "usd_spent": "222.94"
+   }
+  ]
+ },
+ "skntq_locked": {
+  "circulatingSupplyOfUnderlying": "319743932.446660584814161156",
+  "totalLocked": "58947359.766881459619015911"
+ },
+ "skntq_locked_history": [
+  {
+   "timestamp": 1795392000000,
+   "value": 59189530.13
+  },
+  {
+   "timestamp": 1795478400000,
+   "value": 59188583.14
+  },
+  {
+   "timestamp": 1795996800000,
+   "value": 58945639.32
+  }
+ ],
+ "skntq_share_price_history": [
+  {
+   "timestamp": 1795478400000,
+   "value": 1.033406615452801
+  },
+  {
+   "timestamp": 1795996800000,
+   "value": 1.033406615452801
+  }
+ ],
+ "khype": {
+  "holders_count": 29840,
+  "tvl": 635664728.5612667,
+  "tvl_hype": 9199607.726868153
+ },
+ "khype_locked_history": [
+  {
+   "timestamp": 1795478400000,
+   "value": 9186253.41
+  },
+  {
+   "timestamp": 1795996800000,
+   "value": 9092057.4
+  }
+ ],
+ "khype_apy_history": [
+  {
+   "timestamp": 1795996800000,
+   "value": 0.020372331942459354
+  }
+ ],
+ "fees": {
+  "total7d": 261639.58,
+  "total30d": 1343023.35
+ }
+}

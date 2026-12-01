@@ -101,6 +101,8 @@ class Config:
     funding_min_usd: float = 1.0
     daily_summary_time: str = "08:00"
     weekly_summary: str = "mon 08:00"
+    kinetiq_digest: str = "mon 09:00"
+    kinetiq_tz: ZoneInfo = field(default_factory=lambda: ZoneInfo("Asia/Manila"))
     monitor_interval: float = 30.0
     log_level: str = "INFO"
 
@@ -128,6 +130,9 @@ class Config:
         summary = os.getenv("DAILY_SUMMARY_TIME", "08:00").strip() or "off"
         weekly = os.getenv("WEEKLY_SUMMARY", "mon 08:00").strip() or "off"
         parse_weekly(weekly)
+        kinetiq = os.getenv("KINETIQ_DIGEST", "mon 09:00").strip() or "off"
+        parse_weekly(kinetiq)
+        kinetiq_tz = os.getenv("KINETIQ_DIGEST_TZ", "Asia/Manila").strip() or "Asia/Manila"
         parse_hhmm(summary)  # validate early
 
         return cls(
@@ -143,6 +148,8 @@ class Config:
             funding_min_usd=_float("FUNDING_MIN_USD", 1.0),
             daily_summary_time=summary,
             weekly_summary=weekly,
+            kinetiq_digest=kinetiq,
+            kinetiq_tz=ZoneInfo(kinetiq_tz),
             monitor_interval=max(5.0, _float("MONITOR_INTERVAL", 30.0)),
             log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper(),
         )
