@@ -20,7 +20,7 @@ from telegram.ext import (
     filters,
 )
 
-from . import fmt
+from . import fmt, kinetiq
 from .alerts import AlertRouter
 from .config import WEEKDAYS, Config, ConfigError, is_address, parse_hhmm, parse_weekly
 from .db import SETTINGS, Database
@@ -45,6 +45,7 @@ COMMANDS = [
     ("addwallet", "Watch another address: /addwallet 0x… label"),
     ("removewallet", "Stop watching: /removewallet label"),
     ("status", "Connection status"),
+    ("kntq", "Kinetiq weekly digest: KNTQ burns, buybacks, staking, kHYPE, news"),
     ("help", "Show help"),
 ]
 
@@ -63,6 +64,9 @@ Full fills, liquidation warnings, liquidations, funding payments, and daily and 
 <code>/alerts funding off</code>
 <code>/alerts summary 09:30</code>
 <code>/alerts weekly sun 20:00</code>
+
+<b>Kinetiq</b>
+/kntq · the weekly Kinetiq digest (KNTQ price, burns, buybacks, sKNTQ, kHYPE, news). It is also sent automatically every week.
 
 <b>Wallets</b>
 /wallets · /addwallet 0x… [label] · /removewallet label
@@ -174,6 +178,21 @@ class HyperliquidBot:
                 name="weekly_summary",
             )
 
+        for job in jq.get_jobs_by_name("kinetiq_digest"):
+            job.schedule_removal()
+        kntq = parse_weekly(self.config.kinetiq_digest)
+        if kntq is not None:
+            day, kat = kntq
+            jq.run_daily(
+                self._kinetiq_job,
+                time=dtime(kat.hour, kat.minute, tzinfo=self.config.kinetiq_tz),
+                days=((day + 1) % 7,),  # PTB counts days from Sunday = 0
+                name="kinetiq_digest",
+            )
+
+    async def _kinetiq_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
+        await self.send(escape(await kinetiq.digest()))
+
     async def _summary_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
         await self.send(await build_summary(self.db, self.hl, update_baseline=True))
 
@@ -201,6 +220,7 @@ class HyperliquidBot:
             "addwallet": self.cmd_addwallet,
             "removewallet": self.cmd_removewallet,
             "status": self.cmd_status,
+            "kntq": self.cmd_kntq,
         }
         for name, fn in handlers.items():
             self.app.add_handler(CommandHandler(name, self._guard(fn), filters=allowed))
@@ -410,6 +430,9 @@ class HyperliquidBot:
             else ""
         )
         await self.reply(update, f"🗑 Stopped watching <code>{address}</code>{note}")
+
+    async def cmd_kntq(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        await self.reply(update, escape(await kinetiq.digest()))
 
     async def cmd_status(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         now = time.time()

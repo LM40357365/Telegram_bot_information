@@ -99,6 +99,10 @@ def test_weekly_job_scheduled(config):
     b = HyperliquidBot(config)
     b.schedule_summary()
     names = sorted(j.name for j in b.app.job_queue.jobs())
-    assert names == ["daily_summary", "weekly_summary"]
+    assert names == ["daily_summary", "kinetiq_digest", "weekly_summary"]
     weekly = b.app.job_queue.get_jobs_by_name("weekly_summary")[0]
     assert weekly.job.trigger.fields[4].expressions[0].first == 0  # APScheduler: Monday = 0
+    kntq = b.app.job_queue.get_jobs_by_name("kinetiq_digest")[0]
+    assert kntq.job.trigger.fields[4].expressions[0].first == 0
+    assert str(kntq.job.trigger.timezone) == "Europe/Amsterdam"
+    assert (kntq.job.trigger.fields[5].expressions[0].first, kntq.job.trigger.fields[6].expressions[0].first) == (9, 0)
