@@ -62,6 +62,10 @@ class Week:
         self.end_ms = int(self.end.timestamp() * 1000)
         self.now_ms = int(now.timestamp() * 1000)
 
+    def earlier(self, weeks: int = 1) -> "Week":
+        """The same 7-day window, `weeks` weeks before this one."""
+        return Week(self.end - dt.timedelta(days=7 * weeks))
+
     def has_ms(self, ms: float) -> bool:
         return self.start_ms <= ms < self.end_ms
 
@@ -123,6 +127,25 @@ def _burned_in_week(burn_sources: dict, week: Week) -> float:
                for d in s.get("days", []) if week.has_ms(d["time"]))
 
 
+def _burns_by_day(burn_sources: dict, week: Week) -> dict[int, float]:
+    days: dict[int, float] = {}
+    for s in burn_sources.get("sources", []):
+        for d in s.get("days", []):
+            if week.has_ms(d["time"]):
+                days[d["time"]] = days.get(d["time"], 0.0) + d["kntqAmount"]
+    return days
+
+
+def versus(now: float, before: float) -> str:
+    """'up 12.3% vs last week (1.2K)' style comparison."""
+    if before <= 0:
+        return "nothing the week before" if now > 0 else "same as the week before"
+    change = (now / before - 1) * 100
+    word = "up" if change > 0.05 else "down" if change < -0.05 else "flat"
+    return f"{word} {abs(change):.1f}% vs last week ({num(before)})" if word != "flat" \
+        else f"flat vs last week ({num(before)})"
+
+
 # Names the kinetiq.xyz/kntq page shows for the burning addresses.
 BURNERS = {
     "0xbcd4071d023bf2aae484d724c130b5af6f0ca0d2": "Kinetiq buyback distributor",
@@ -153,16 +176,39 @@ def section_burned(data: dict, week: Week) -> list[str]:
         burned = sum(float(s.get("kntqAmount") or 0) for s in sources)
     if burned is None:
         return lines + ["• Burn data unavailable this run (kinetiq.xyz did not respond)"]
-    line = f"• Total burned: {num(burned)} KNTQ{worth(burned)}, {burned / TOTAL_SUPPLY * 100:.2f}% of total supply"
+    lines.append(f"• Total burned: {num(burned)} KNTQ{worth(burned)}")
+    line = f"  = {burned / TOTAL_SUPPLY * 100:.2f}% of total supply (1B)"
     if _ok(data, "supply") and float(data["supply"].get("circulatingSupply") or 0):
-        circ = float(data["supply"]["circulatingSupply"])
-        line += f" ({burned / circ * 100:.2f}% of circulating)"
+        circ_all = float(data["supply"]["circulatingSupply"])
+        line += f" · {burned / circ_all * 100:.2f}% of circulating ({num(circ_all)})"
     lines.append(line)
     if not sources:
         return lines
 
-    week_burn = _burned_in_week(data["burn_sources"], week)
-    lines.append(f"• Burned this week: {num(week_burn)} KNTQ{worth(week_burn)}")
+    circ = float(data["supply"].get("circulatingSupply") or 0) if _ok(data, "supply") else 0.0
+    bs = data["burn_sources"]
+    week_burn = _burned_in_week(bs, week)
+    last_week = _burned_in_week(bs, week.earlier())
+    lines.append(f"• This week: {num(week_burn)} KNTQ{worth(week_burn)}, {versus(week_burn, last_week)}")
+    share = f"  = {week_burn / TOTAL_SUPPLY * 100:.3f}% of total supply"
+    if circ:
+        share += f" · {week_burn / circ * 100:.3f}% of circulating"
+    lines.append(share)
+    days = _burns_by_day(bs, week)
+    if days:
+        top_ms, top = max(days.items(), key=lambda kv: kv[1])
+        top_day = dt.datetime.fromtimestamp(top_ms / 1000, dt.timezone.utc).date()
+        lines.append(f"  Daily average {num(week_burn / 7)} · biggest day {short_date(top_day)} "
+                     f"({num(top)}) · burns on {len(days)} of 7 days")
+    month = [_burned_in_week(bs, week.earlier(n)) for n in range(4)]
+    lines.append(f"• Last 4 weeks: {num(sum(month))} KNTQ, average {num(sum(month) / 4)} a week "
+                 f"(oldest to newest: {' → '.join(num(m) for m in reversed(month))})")
+    if burned > week_burn:
+        lines.append(f"• Total burned grew {week_burn / (burned - week_burn) * 100:.1f}% this week")
+    if circ and week_burn:
+        yearly = week_burn * 52
+        lines.append(f"• At this week's pace: about {num(yearly)} KNTQ a year, "
+                     f"{yearly / circ * 100:.1f}% of circulating supply")
 
     rows = []
     for s in sources:
@@ -170,14 +216,15 @@ def section_burned(data: dict, week: Week) -> list[str]:
         if total < 1:
             continue
         wk = sum(d["kntqAmount"] for d in s.get("days", []) if week.has_ms(d["time"]))
-        rows.append((total, burner_name(s), wk, s.get("burnCount")))
+        prev = sum(d["kntqAmount"] for d in s.get("days", []) if week.earlier().has_ms(d["time"]))
+        rows.append((total, burner_name(s), wk, prev))
     rows.sort(reverse=True)
-    lines.append("• Burned by source (all time · this week):")
+    lines.append("• By source (all time, share · this week vs last week):")
     shown = rows[:6]
-    for total, name, wk, n in shown:
+    for total, name, wk, prev in shown:
         share = total / burned * 100 if burned else 0
-        this_week = f" · +{num(wk)}" if wk >= 1 else ""
-        lines.append(f"   – {name}: {num(total)} ({share:.1f}%){this_week}")
+        weekly = f" · {num(wk)} vs {num(prev)}" if wk >= 1 or prev >= 1 else ""
+        lines.append(f"   – {name}: {num(total)} ({share:.1f}%){weekly}")
     rest = rows[len(shown):]
     if rest:
         lines.append(f"   – {len(rest)} smaller sources: {num(sum(r[0] for r in rest))}")
@@ -187,13 +234,14 @@ def section_burned(data: dict, week: Week) -> list[str]:
 def section_burns(data: dict, week: Week) -> list[str]:
     lines = ["💸 Buybacks"]
     if _ok(data, "buyback_fills"):
-        fills = [f for f in data["buyback_fills"].get("items", [])
-                 if f.get("side") == "B" and week.has_ms(f["time"])]
+        items = [f for f in data["buyback_fills"].get("items", []) if f.get("side") == "B"]
+        fills = [f for f in items if week.has_ms(f["time"])]
         bought = sum(float(f["sz"]) for f in fills)
         spent = sum(float(f["sz"]) * float(f["px"]) for f in fills)
+        before = sum(float(f["sz"]) for f in items if week.earlier().has_ms(f["time"]))
         if bought:
             lines.append(f"• Kinetiq buybacks on HyperCore: {num(bought)} KNTQ for {usd(spent)} "
-                         f"(avg ${spent / bought:,.4f})")
+                         f"(avg ${spent / bought:,.4f}), {versus(bought, before)}")
         else:
             lines.append("• Kinetiq buybacks on HyperCore: none this week")
 
