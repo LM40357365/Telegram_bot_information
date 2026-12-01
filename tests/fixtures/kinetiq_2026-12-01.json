@@ -26,7 +26,7 @@
   "sources": [
    {
     "burner": {
-     "address": "0xAA3b",
+     "address": "0xAA3b7392052D62928cC87701e3CA6fb6630bB6e2",
      "type": "wallet"
     },
     "chain": "hypercore",
@@ -67,11 +67,13 @@
       "kntqAmount": 14737.276680570001,
       "time": 1796083200000
      }
-    ]
+    ],
+    "kntqAmount": 1652669.4111258506,
+    "burnCount": 1759
    },
    {
     "burner": {
-     "address": "0x5117",
+     "address": "0x51172933b60847085e2A959e860E2EC9E240aC09",
      "type": "wallet"
     },
     "chain": "hypercore",
@@ -88,7 +90,9 @@
       "kntqAmount": 19365.707724,
       "time": 1795996800000
      }
-    ]
+    ],
+    "kntqAmount": 1275213.9195952497,
+    "burnCount": 62
    },
    {
     "burner": {
@@ -100,7 +104,59 @@
       "kntqAmount": 1000,
       "time": 1795824000000
      }
-    ]
+    ],
+    "kntqAmount": 3001,
+    "burnCount": 13
+   },
+   {
+    "burner": {
+     "address": "0xBcd4071d023Bf2aAe484D724C130B5af6f0cA0D2",
+     "type": "wallet"
+    },
+    "chain": "hypercore",
+    "days": [],
+    "kntqAmount": 1663332.2681,
+    "burnCount": 2
+   },
+   {
+    "burner": {
+     "address": "0x696238e0Ca31c94e24ca4CBe7921754E172E4d0F",
+     "type": "wallet"
+    },
+    "chain": "hypercore",
+    "days": [],
+    "kntqAmount": 850991,
+    "burnCount": 2
+   },
+   {
+    "burner": {
+     "address": "0xb9D83D298D46C4dd73618F19a2A40084Ce36476a",
+     "type": "wallet"
+    },
+    "chain": "hypercore",
+    "days": [],
+    "kntqAmount": 23039.774013320002,
+    "burnCount": 4
+   },
+   {
+    "burner": {
+     "address": "0x537E3D1740d92A57aDD46508FA1766DEa913F160",
+     "type": "wallet"
+    },
+    "chain": "hypercore",
+    "days": [],
+    "kntqAmount": 1655,
+    "burnCount": 1
+   },
+   {
+    "burner": {
+     "address": "0x13162648fde156fEB12Da6179190F794EaF1436f",
+     "type": "wallet"
+    },
+    "chain": "elysium",
+    "days": [],
+    "kntqAmount": 611.7336176649159,
+    "burnCount": 4
    }
   ]
  },

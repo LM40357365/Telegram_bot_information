@@ -123,19 +123,69 @@ def _burned_in_week(burn_sources: dict, week: Week) -> float:
                for d in s.get("days", []) if week.has_ms(d["time"]))
 
 
-def section_burns(data: dict, week: Week) -> list[str]:
-    lines = ["🔥 Burns & buybacks"]
-    price = float(data["price"]) if _ok(data, "price") else None
-    if _ok(data, "supply"):
-        burned = float(data["supply"]["amountBurned"])
-        value = f" ({usd(burned * price)})" if price else ""
-        lines.append(f"• Burned all time: {num(burned)} KNTQ{value}, "
-                     f"{burned / TOTAL_SUPPLY * 100:.2f}% of total supply")
-    if _ok(data, "burn_sources"):
-        week_burn = _burned_in_week(data["burn_sources"], week)
-        value = f" ({usd(week_burn * price)})" if price else ""
-        lines.append(f"• Burned this week: {num(week_burn)} KNTQ{value}")
+# Names the kinetiq.xyz/kntq page shows for the burning addresses.
+BURNERS = {
+    "0xbcd4071d023bf2aae484d724c130b5af6f0ca0d2": "Kinetiq buyback distributor",
+    "0x51172933b60847085e2a959e860e2ec9e240ac09": "KNTQ deployer",
+    "0xaa3b7392052d62928cc87701e3ca6fb6630bb6e2": "Kinetiq buybacks",
+    "0x696238e0ca31c94e24ca4cbe7921754e172e4d0f": "sKNTQ vault",
+}
 
+
+def burner_name(source: dict) -> str:
+    burner = source.get("burner") or {}
+    if burner.get("type") == "token-info":
+        return "Token info payments"
+    address = (burner.get("address") or "").lower()
+    if address in BURNERS:
+        return BURNERS[address]
+    return f"{address[:6]}…{address[-4:]}" if address else "Other"
+
+
+def section_burned(data: dict, week: Week) -> list[str]:
+    lines = ["🔥 KNTQ burned"]
+    price = float(data["price"]) if _ok(data, "price") else None
+    worth = (lambda k: f" ({usd(k * price)})" if price else "")  # noqa: E731
+    sources = data["burn_sources"].get("sources", []) if _ok(data, "burn_sources") else []
+
+    burned = float(data["supply"]["amountBurned"]) if _ok(data, "supply") else None
+    if burned is None and sources:
+        burned = sum(float(s.get("kntqAmount") or 0) for s in sources)
+    if burned is None:
+        return lines + ["• Burn data unavailable this run (kinetiq.xyz did not respond)"]
+    line = f"• Total burned: {num(burned)} KNTQ{worth(burned)}, {burned / TOTAL_SUPPLY * 100:.2f}% of total supply"
+    if _ok(data, "supply") and float(data["supply"].get("circulatingSupply") or 0):
+        circ = float(data["supply"]["circulatingSupply"])
+        line += f" ({burned / circ * 100:.2f}% of circulating)"
+    lines.append(line)
+    if not sources:
+        return lines
+
+    week_burn = _burned_in_week(data["burn_sources"], week)
+    lines.append(f"• Burned this week: {num(week_burn)} KNTQ{worth(week_burn)}")
+
+    rows = []
+    for s in sources:
+        total = float(s.get("kntqAmount") or 0)
+        if total < 1:
+            continue
+        wk = sum(d["kntqAmount"] for d in s.get("days", []) if week.has_ms(d["time"]))
+        rows.append((total, burner_name(s), wk, s.get("burnCount")))
+    rows.sort(reverse=True)
+    lines.append("• Burned by source (all time · this week):")
+    shown = rows[:6]
+    for total, name, wk, n in shown:
+        share = total / burned * 100 if burned else 0
+        this_week = f" · +{num(wk)}" if wk >= 1 else ""
+        lines.append(f"   – {name}: {num(total)} ({share:.1f}%){this_week}")
+    rest = rows[len(shown):]
+    if rest:
+        lines.append(f"   – {len(rest)} smaller sources: {num(sum(r[0] for r in rest))}")
+    return lines
+
+
+def section_burns(data: dict, week: Week) -> list[str]:
+    lines = ["💸 Buybacks"]
     if _ok(data, "buyback_fills"):
         fills = [f for f in data["buyback_fills"].get("items", [])
                  if f.get("side") == "B" and week.has_ms(f["time"])]
@@ -274,6 +324,7 @@ def section_roadmap(items: list[dict]) -> list[str]:
 
 
 SECTIONS: list[tuple[tuple[str, ...], Callable[..., list[str]]]] = [
+    ((), section_burned),
     (("price", "supply"), section_market),
     ((), section_burns),
     (("skntq_locked",), section_staking),
