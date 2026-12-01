@@ -52,7 +52,7 @@ Settings and already-sent alerts are stored in SQLite, so you don't get duplicat
 
 ## Kinetiq weekly digest
 
-Every Monday at 09:00 Manila time the bot sends a Kinetiq (KNTQ / kHYPE) summary of the previous week (Monday to Sunday, UTC). `/kntq` shows it on demand.
+Every Monday at 09:00 Amsterdam time the bot sends a Kinetiq (KNTQ / kHYPE) summary of the previous week (Monday to Sunday, UTC). `/kntq` shows it on demand.
 
 - KNTQ price and 7-day move, market cap, FDV, 24h volume
 - Burns all time and this week, Kinetiq's buybacks on HyperCore (KNTQ, USD spent, average price), the Elysium sequencer's share, and which Elysium apps bought, burned or locked KNTQ
@@ -132,7 +132,7 @@ Optional settings like `TIMEZONE` or `LIQ_WARN_PCT` can go under `[env]` in `fly
 | `DB_PATH` | no | `./data/bot.db` | SQLite file |
 | `TIMEZONE` | no | `UTC` | IANA name, e.g. `Europe/Amsterdam` |
 | `KINETIQ_DIGEST` | no | `mon 09:00` | Kinetiq weekly digest day and time, or `off` |
-| `KINETIQ_DIGEST_TZ` | no | `Asia/Manila` | Time zone for `KINETIQ_DIGEST` |
+| `KINETIQ_DIGEST_TZ` | no | `Europe/Amsterdam` | Time zone for `KINETIQ_DIGEST` |
 | `LIQ_WARN_PCT`, `PNL_STEP_USD`, `PNL_STEP_PCT`, `FUNDING_MIN_USD`, `DAILY_SUMMARY_TIME`, `WEEKLY_SUMMARY` | no | 10, 500, 10, 1, 08:00, mon 08:00 | Starting values. `/alerts` overrides them |
 | `MONITOR_INTERVAL` | no | `30` | Seconds between liquidation/PnL checks (min 5) |
 | `LOG_LEVEL` | no | `INFO` | |

@@ -6,7 +6,7 @@ revenue, plus new blog posts and announcements. Each section is built on its
 own, so one source being down only blanks that section.
 
 Sent on the KINETIQ_DIGEST schedule (default "mon 09:00") in
-KINETIQ_DIGEST_TZ (default Asia/Manila), and on demand with /kntq.
+KINETIQ_DIGEST_TZ (default Europe/Amsterdam), and on demand with /kntq.
 """
 
 from __future__ import annotations

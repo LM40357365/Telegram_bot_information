@@ -102,7 +102,7 @@ class Config:
     daily_summary_time: str = "08:00"
     weekly_summary: str = "mon 08:00"
     kinetiq_digest: str = "mon 09:00"
-    kinetiq_tz: ZoneInfo = field(default_factory=lambda: ZoneInfo("Asia/Manila"))
+    kinetiq_tz: ZoneInfo = field(default_factory=lambda: ZoneInfo("Europe/Amsterdam"))
     monitor_interval: float = 30.0
     log_level: str = "INFO"
 
@@ -132,7 +132,7 @@ class Config:
         parse_weekly(weekly)
         kinetiq = os.getenv("KINETIQ_DIGEST", "mon 09:00").strip() or "off"
         parse_weekly(kinetiq)
-        kinetiq_tz = os.getenv("KINETIQ_DIGEST_TZ", "Asia/Manila").strip() or "Asia/Manila"
+        kinetiq_tz = os.getenv("KINETIQ_DIGEST_TZ", "Europe/Amsterdam").strip() or "Europe/Amsterdam"
         parse_hhmm(summary)  # validate early
 
         return cls(

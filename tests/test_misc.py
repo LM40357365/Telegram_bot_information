@@ -104,5 +104,5 @@ def test_weekly_job_scheduled(config):
     assert weekly.job.trigger.fields[4].expressions[0].first == 0  # APScheduler: Monday = 0
     kntq = b.app.job_queue.get_jobs_by_name("kinetiq_digest")[0]
     assert kntq.job.trigger.fields[4].expressions[0].first == 0
-    assert str(kntq.job.trigger.timezone) == "Asia/Manila"
+    assert str(kntq.job.trigger.timezone) == "Europe/Amsterdam"
     assert (kntq.job.trigger.fields[5].expressions[0].first, kntq.job.trigger.fields[6].expressions[0].first) == (9, 0)

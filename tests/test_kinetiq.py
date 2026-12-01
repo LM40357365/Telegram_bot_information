@@ -126,6 +126,6 @@ def test_digest_schedule_config(monkeypatch):
     monkeypatch.delenv("KINETIQ_DIGEST_TZ", raising=False)
     cfg = Config.from_env()
     assert parse_weekly(cfg.kinetiq_digest)[0] == 0 and cfg.kinetiq_digest == "mon 09:00"
-    assert cfg.kinetiq_tz.key == "Asia/Manila"
+    assert cfg.kinetiq_tz.key == "Europe/Amsterdam"
     monkeypatch.setenv("KINETIQ_DIGEST", "off")
     assert parse_weekly(Config.from_env().kinetiq_digest) is None
