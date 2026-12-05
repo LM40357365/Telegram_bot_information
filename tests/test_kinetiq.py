@@ -32,10 +32,23 @@ def test_digest_numbers_from_live_snapshot():
     assert "Price $0.2988 (+73.8% in 7 days)" in text
     assert "Market cap $95.55M · FDV $298.84M" in text
     # Matches the KNTQ page: 5.47M burned, 0.55% of total supply
-    assert "Burned all time: 5.47M KNTQ" in text and "0.55% of total supply" in text
+    assert "Total burned: 5.47M KNTQ ($1.63M)\n  = 0.55% of total supply (1B) · 1.71% of circulating (319.74M)" in text
     # Burns 24-30 Nov: main buyback wallet + second wallet + Elysium token burns
-    assert "Burned this week: 346.17K KNTQ ($103.45K)" in text
-    assert "Kinetiq buybacks on HyperCore: 289.98K KNTQ for $54.85K (avg $0.1892)" in text
+    # This week vs last week (17-23 Nov: 370.23K + 14.54K + 1K = 385.77K)
+    assert "This week: 346.17K KNTQ ($103.45K), down 10.3% vs last week (385.77K)" in text
+    assert "= 0.035% of total supply · 0.108% of circulating" in text
+    assert "Daily average 49.45K · biggest day 25 Nov (67.16K) · burns on 7 of 7 days" in text
+    assert "Total burned grew 6.8% this week" in text
+    assert "about 18.00M KNTQ a year, 5.6% of circulating supply" in text
+    # Burns come first, with each source as named on the KNTQ page
+    assert text.index("🔥 KNTQ burned") < text.index("📈 KNTQ market")
+    assert "– Kinetiq buyback distributor: 1.66M (30.4%)\n" in text
+    assert "– Kinetiq buybacks: 1.65M (30.2%) · 289.78K vs 370.23K" in text
+    assert "– KNTQ deployer: 1.28M (23.3%) · 55.40K vs 14.54K" in text
+    assert "– sKNTQ vault: 850.99K (15.6%)" in text
+    assert "– 2 smaller sources: 2.27K" in text
+    assert ("Kinetiq buybacks on HyperCore: 289.98K KNTQ for $54.85K (avg $0.1892), "
+            "down 21.7% vs last week (370.49K)") in text
     assert "Elysium sequencer fees: 1.75K HYPE earned, 168.86K KNTQ bought for $33.11K" in text
     # Montra's 1 Dec buy is outside the week; Ascend bought before it
     assert "Montra: 210.95K KNTQ ($42.37K), 240.02K locked" in text
@@ -56,7 +69,7 @@ def test_failed_source_only_blanks_its_section():
     data["revenue"] = RuntimeError("down")
     text = kd.build(data, NOW)
     assert "kHYPE" not in text and "Fees" not in text
-    assert "Burned this week" in text
+    assert "This week: 346.17K KNTQ" in text
     assert "Unavailable this run: fees, khype, revenue" in text
 
 
@@ -129,3 +142,18 @@ def test_digest_schedule_config(monkeypatch):
     assert cfg.kinetiq_tz.key == "Europe/Amsterdam"
     monkeypatch.setenv("KINETIQ_DIGEST", "off")
     assert parse_weekly(Config.from_env().kinetiq_digest) is None
+
+
+def test_burns_say_so_when_kinetiq_is_down():
+    data = load()
+    data["supply"] = RuntimeError("down")
+    data["burn_sources"] = RuntimeError("down")
+    text = kd.build(data, NOW)
+    assert "🔥 KNTQ burned\n• Burn data unavailable this run (kinetiq.xyz did not respond)" in text
+
+
+def test_versus():
+    assert kd.versus(110, 100) == "up 10.0% vs last week (100)"
+    assert kd.versus(90, 100) == "down 10.0% vs last week (100)"
+    assert kd.versus(100, 100) == "flat vs last week (100)"
+    assert kd.versus(5, 0) == "nothing the week before"

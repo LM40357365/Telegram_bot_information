@@ -26,11 +26,55 @@
   "sources": [
    {
     "burner": {
-     "address": "0xAA3b",
+     "address": "0xAA3b7392052D62928cC87701e3CA6fb6630bB6e2",
      "type": "wallet"
     },
     "chain": "hypercore",
     "days": [
+     {
+      "kntqAmount": 12841.1349097,
+      "time": 1794441600000
+     },
+     {
+      "kntqAmount": 9574.35325872,
+      "time": 1794528000000
+     },
+     {
+      "kntqAmount": 28195.53929852,
+      "time": 1794614400000
+     },
+     {
+      "kntqAmount": 23339.311039589993,
+      "time": 1794700800000
+     },
+     {
+      "kntqAmount": 8940.12752765,
+      "time": 1794787200000
+     },
+     {
+      "kntqAmount": 20712.41115699,
+      "time": 1794873600000
+     },
+     {
+      "kntqAmount": 8692.45102259,
+      "time": 1794960000000
+     },
+     {
+      "kntqAmount": 14313.853284730001,
+      "time": 1795046400000
+     },
+     {
+      "kntqAmount": 18495.504079029997,
+      "time": 1795132800000
+     },
+     {
+      "kntqAmount": 182912.08185734003,
+      "time": 1795219200000
+     },
+     {
+      "kntqAmount": 110253.45852019997,
+      "time": 1795305600000
+     },
      {
       "kntqAmount": 14848.149016120004,
       "time": 1795392000000
@@ -67,15 +111,25 @@
       "kntqAmount": 14737.276680570001,
       "time": 1796083200000
      }
-    ]
+    ],
+    "kntqAmount": 1652669.4111258506,
+    "burnCount": 1759
    },
    {
     "burner": {
-     "address": "0x5117",
+     "address": "0x51172933b60847085e2A959e860E2EC9E240aC09",
      "type": "wallet"
     },
     "chain": "hypercore",
     "days": [
+     {
+      "kntqAmount": 23641.707032,
+      "time": 1794787200000
+     },
+     {
+      "kntqAmount": 14541.709419,
+      "time": 1795132800000
+     },
      {
       "kntqAmount": 16856.300204,
       "time": 1795564800000
@@ -88,7 +142,9 @@
       "kntqAmount": 19365.707724,
       "time": 1795996800000
      }
-    ]
+    ],
+    "kntqAmount": 1275213.9195952497,
+    "burnCount": 62
    },
    {
     "burner": {
@@ -97,10 +153,74 @@
     "chain": "elysium",
     "days": [
      {
+      "kntqAmount": 100,
+      "time": 1794441600000
+     },
+     {
+      "kntqAmount": 500,
+      "time": 1794528000000
+     },
+     {
+      "kntqAmount": 1000,
+      "time": 1795046400000
+     },
+     {
       "kntqAmount": 1000,
       "time": 1795824000000
      }
-    ]
+    ],
+    "kntqAmount": 3001,
+    "burnCount": 13
+   },
+   {
+    "burner": {
+     "address": "0xBcd4071d023Bf2aAe484D724C130B5af6f0cA0D2",
+     "type": "wallet"
+    },
+    "chain": "hypercore",
+    "days": [],
+    "kntqAmount": 1663332.2681,
+    "burnCount": 2
+   },
+   {
+    "burner": {
+     "address": "0x696238e0Ca31c94e24ca4CBe7921754E172E4d0F",
+     "type": "wallet"
+    },
+    "chain": "hypercore",
+    "days": [],
+    "kntqAmount": 850991,
+    "burnCount": 2
+   },
+   {
+    "burner": {
+     "address": "0xb9D83D298D46C4dd73618F19a2A40084Ce36476a",
+     "type": "wallet"
+    },
+    "chain": "hypercore",
+    "days": [],
+    "kntqAmount": 23039.774013320002,
+    "burnCount": 4
+   },
+   {
+    "burner": {
+     "address": "0x537E3D1740d92A57aDD46508FA1766DEa913F160",
+     "type": "wallet"
+    },
+    "chain": "hypercore",
+    "days": [],
+    "kntqAmount": 1655,
+    "burnCount": 1
+   },
+   {
+    "burner": {
+     "address": "0x13162648fde156fEB12Da6179190F794EaF1436f",
+     "type": "wallet"
+    },
+    "chain": "elysium",
+    "days": [],
+    "kntqAmount": 611.7336176649159,
+    "burnCount": 4
    }
   ]
  },
@@ -192,6 +312,42 @@
  },
  "buyback_fills": {
   "items": [
+   {
+    "px": ".22292251",
+    "side": "B",
+    "sz": "20726.92",
+    "time": 1794873600000
+   },
+   {
+    "px": ".21821058",
+    "side": "B",
+    "sz": "8698.54",
+    "time": 1794960000000
+   },
+   {
+    "px": ".23196448",
+    "side": "B",
+    "sz": "14323.88",
+    "time": 1795046400000
+   },
+   {
+    "px": ".20025264",
+    "side": "B",
+    "sz": "18508.46",
+    "time": 1795132800000
+   },
+   {
+    "px": ".1631395",
+    "side": "B",
+    "sz": "183040.21",
+    "time": 1795219200000
+   },
+   {
+    "px": ".1694098",
+    "side": "B",
+    "sz": "110330.69",
+    "time": 1795305600000
+   },
    {
     "px": "0.1679627",
     "side": "B",
