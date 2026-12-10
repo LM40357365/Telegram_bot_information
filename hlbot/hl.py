@@ -128,8 +128,34 @@ class HyperliquidClient:
         return await self._call("user_fills", address)
 
     async def fills_since(self, address: str, hours: float = 24) -> list[dict]:
+        """All fills in the window, paging past the API's 2000-per-call limit."""
         start = int((time.time() - hours * 3600) * 1000)
-        return await self._call("user_fills_by_time", address, start)
+        end: int | None = None
+        out: list[dict] = []
+        seen: set = set()
+        for _ in range(10):  # the API keeps at most 10k recent fills anyway
+            args = (address, start) if end is None else (address, start, end)
+            page = await self._call("user_fills_by_time", *args) or []
+            new = [x for x in page if (x.get("tid"), x.get("time")) not in seen]
+            seen.update((x.get("tid"), x.get("time")) for x in new)
+            out.extend(new)
+            if len(page) < 2000 or not new:
+                break
+            times = [int(x.get("time", 0)) for x in page]
+            if times[0] <= times[-1]:
+                start = times[-1] + 1  # ascending: continue after the newest
+            else:
+                end = times[-1] - 1  # descending: continue before the oldest
+        return out
+
+    async def portfolio(self, address: str) -> dict[str, dict]:
+        """Account value and PnL history per window ("day", "week", ...).
+
+        This is what the Hyperliquid app shows as total account value: perps
+        on every dex plus spot balances.
+        """
+        raw = await self._call("portfolio", address)
+        return {period: data for period, data in raw or []}
 
     async def funding_since(self, address: str, hours: float = 24) -> list[dict]:
         start = int((time.time() - hours * 3600) * 1000)

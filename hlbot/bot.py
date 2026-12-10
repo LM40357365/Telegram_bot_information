@@ -26,7 +26,7 @@ from .config import WEEKDAYS, Config, ConfigError, is_address, parse_hhmm, parse
 from .db import SETTINGS, Database
 from .hl import HyperliquidClient
 from .monitor import Monitor
-from .summary import build_summary
+from .summary import build_summary, total_value
 from .ws import StreamManager
 
 log = logging.getLogger(__name__)
@@ -300,7 +300,11 @@ class HyperliquidBot:
             state, spot = await asyncio.gather(
                 self.hl.user_state(address), self.hl.spot_user_state(address)
             )
-            return fmt.fmt_balance(label, state, spot)
+            try:
+                portfolio = await self.hl.portfolio(address)
+            except Exception:  # noqa: BLE001
+                portfolio = None
+            return fmt.fmt_balance(label, state, spot, total_value(portfolio, state, spot))
 
         await self._for_wallets(update, context.args, render)
 

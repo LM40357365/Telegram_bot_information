@@ -13,16 +13,37 @@ def test_split_message():
     assert all(len(c) <= 4000 for c in chunks) and "".join(chunks).count("x") == 7500
 
 
-def test_summary():
+PORTFOLIO = {
+    "day": {
+        "accountValueHistory": [[1, "583124.19"], [2, "575333.10"]],
+        "pnlHistory": [[1, "0.0"], [2, "-7791.09"]],
+    },
+    "week": {
+        "accountValueHistory": [[1, "497488.39"], [2, "575333.10"]],
+        "pnlHistory": [[1, "0.0"], [2, "77844.71"]],
+    },
+}
+
+
+def test_summary_uses_total_account_value():
+    # all funds in spot USDC, no perp positions: perp accountValue is 0
     out = summarize_wallet(
         "main",
-        state(position(upnl="10"), account="1100"),
+        state(account="0"),
         [{"closedPnl": "50", "fee": "2", "sz": "1", "px": "100"}],
         [{"delta": {"coin": "xyz:MSTR", "usdc": "-1"}}, {"delta": {"coin": "BTC", "usdc": "0.5"}}],
-        1000.0,
+        PORTFOLIO,
     )
-    assert "+$100.00 (+10.00%)" in out and "Net 24h +$47.50" in out
+    assert "Account value $575,333.10 · -$7,791.09 (-1.34%) in 24h" in out
+    assert "PnL 24h -$7,791.09" in out
     assert "Funding 24h: xyz:MSTR -$1.00, BTC +$0.50 (2 payments)" in out
+    assert "$0.00" not in out.split("\n")[1]
+
+
+def test_summary_without_portfolio_falls_back_to_spot():
+    spot = {"balances": [{"coin": "USDC", "total": "1000"}, {"coin": "HYPE", "total": "1"}]}
+    out = summarize_wallet("main", state(account="50"), [], [], None, "24h", spot)
+    assert "Account value $1,050.00" in out
 
 
 class Recorder:
@@ -88,8 +109,8 @@ async def test_client_queries_every_dex(monkeypatch):
 
 
 def test_weekly_summary_period():
-    out = summarize_wallet("main", state(account="100"), [], [], 90.0, "7d")
-    assert "Last 7d" in out and "vs last week" in out
+    out = summarize_wallet("main", state(account="0"), [], [], PORTFOLIO, "7d")
+    assert "+$77,844.71 (+15.65%) in 7d" in out and "PnL 7d +$77,844.71" in out
 
 
 def test_weekly_job_scheduled(config):

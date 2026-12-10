@@ -129,18 +129,20 @@ def fmt_pnl(label: str, state: dict) -> str:
         lines.append(
             f"  {escape(p.get('coin', '?'))}: {usd(u, True)} ({pct(f(p.get('returnOnEquity')) * 100)})"
         )
-    lines.append(f"  Account value {usd(ms.get('accountValue'))}")
+    lines.append(f"  Perp account value {usd(ms.get('accountValue'))}")
     return "\n".join(lines)
 
 
-def fmt_balance(label: str, state: dict, spot: dict | None) -> str:
+def fmt_balance(label: str, state: dict, spot: dict | None, total: float | None = None) -> str:
     ms = state.get("marginSummary", {})
     acct = f(ms.get("accountValue"))
     used = f(ms.get("totalMarginUsed"))
     maint = f(state.get("crossMaintenanceMarginUsed"))
-    lines = [
-        f"{head(label)} Balance",
-        f"  Account value {usd(acct)}",
+    lines = [f"{head(label)} Balance"]
+    if total is not None:
+        lines.append(f"  <b>Total account value {usd(total)}</b>")
+    lines += [
+        f"  Perp account value {usd(acct)}",
         f"  Margin used {usd(used)} ({used / acct * 100:.1f}%)" if acct else f"  Margin used {usd(used)}",
         f"  Maintenance margin {usd(maint)}",
         f"  Total notional {usd(ms.get('totalNtlPos'))}",
