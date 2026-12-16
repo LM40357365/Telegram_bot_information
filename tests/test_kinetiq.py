@@ -53,8 +53,11 @@ def test_digest_numbers_from_live_snapshot():
     # Montra's 1 Dec buy is outside the week; Ascend bought before it
     assert "Montra: 210.95K KNTQ ($42.37K), 240.02K locked" in text
     assert "Markets.xyz: 3.74K KNTQ ($714), 3.74K burned" in text
-    assert "Ascend" not in text
+    this_week = text.split("• Elysium apps:")[1].split("• App pledges")[0]
+    assert "Ascend" not in this_week
     assert "2 of 5 pledged apps bought this week ($665.82K spent on KNTQ all time)" in text
+    assert "– Ascend (80%): 182.82K KNTQ ($145.71K), last buy 19 Nov" in text
+    assert "• Pledged, no buys yet (2): Banana Gun 40%, Oxley 25%" in text
     assert "Staked: 58.95M KNTQ, 18.4% of circulating (-0.4% over the week)" in text
     assert "TVL $635.66M, 9.20M HYPE (-1.0% HYPE over the week)" in text
     assert "Staking APY 2.04%" in text
@@ -157,3 +160,45 @@ def test_versus():
     assert kd.versus(90, 100) == "down 10.0% vs last week (100)"
     assert kd.versus(100, 100) == "flat vs last week (100)"
     assert kd.versus(5, 0) == "nothing the week before"
+
+
+def _app(title, share, days=(), totals=None, **kw):
+    return {"kind": "project", "title": title, "slug": title.lower(), "share": share,
+            "days": list(days), "totals": totals, **kw}
+
+
+def test_ecosystem_pledges_from_live_api_shape():
+    # Shape of kinetiq.xyz/api/kntq-data/ecosystem-buybacks on 16 Dec 2026 (trimmed)
+    now = dt.datetime(2026, 12, 15, 8, tzinfo=dt.timezone.utc)
+    zero = {"burnedKntqAmount": 0, "kntqAmount": 0, "lastTime": None, "lockedKntqAmount": 0, "usdValue": 0}
+    eco = {"projects": [
+        _app("Banana Gun", 40, totals=zero),
+        _app("cove", 20, totals=zero),
+        _app("Elysium name service", 50, totals=zero),
+        _app("Markets.xyz", 100, days=[{"burnedKntqAmount": 418.47, "kntqAmount": 418.77, "lockedKntqAmount": 0,
+                                        "time": 1797379200000 - 3 * kd.DAY_MS, "usdValue": 70.6}],
+             totals={"burnedKntqAmount": 163752.7, "kntqAmount": 292570.04, "lastTime": 1797379200000,
+                     "lockedKntqAmount": 0, "usdValue": 52711.33}),
+        _app("Oku", 30, totals=zero),
+        _app("Oxley", 25, totals=None),
+        _app("Ascend", 80, burnShare=60, days=[{"kntqAmount": 182815.65, "time": 1794960000000, "usdValue": 39983.45}],
+             totals={"burnedKntqAmount": 0, "kntqAmount": 514349.59, "lastTime": 1794960000000,
+                     "lockedKntqAmount": 0, "usdValue": 145705.44}),
+        _app("Montra", 70, totals={"burnedKntqAmount": 0, "kntqAmount": 3698814.89, "lastTime": 1797379200000,
+                                   "lockedKntqAmount": 4928388.06, "usdValue": 800470.22}),
+        _app("Dawn", 40, totals=zero),
+        _app("Nest", 70, totals=None, isUnconfirmed=True),
+        {"kind": "sequencer", "title": "", "slug": "elysium-sequencer", "share": None, "days": [],
+         "totals": {"kntqAmount": 1704587.67, "usdValue": 328260.49}},
+    ]}
+    lines = "\n".join(kd.ecosystem_lines(eco, kd.Week(now)))
+    assert "• Elysium apps: 1 of 10 pledged apps bought this week ($1.33M spent on KNTQ all time)" in lines
+    assert "   – Markets.xyz: 419 KNTQ ($70.60), 418 burned" in lines
+    pledges = lines.split("• App pledges")[1].split("• Pledged, no buys yet")[0].strip().splitlines()
+    assert pledges[1:] == [
+        "   – Montra (70%): 3.70M KNTQ ($800.47K), 4.93M locked",
+        "   – Ascend (80%): 514.35K KNTQ ($145.71K), last buy 18 Nov",
+        "   – Markets.xyz (100%): 292.57K KNTQ ($52.71K), 163.75K burned",
+    ]
+    assert ("• Pledged, no buys yet (7): Nest 70% unconfirmed, Elysium name service 50%, "
+            "Banana Gun 40%, Dawn 40%, Oku 30%, Oxley 25%, cove 20%") in lines

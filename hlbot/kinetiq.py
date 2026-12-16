@@ -255,25 +255,78 @@ def section_burns(data: dict, week: Week) -> list[str]:
                      f"{num(bought)} KNTQ bought for {usd(spent)}, {num(burned)} burned")
 
     if _ok(data, "ecosystem"):
-        active, total_usd, pledged = [], 0.0, 0
-        for p in data["ecosystem"].get("projects", []):
-            total_usd += float((p.get("totals") or {}).get("usdValue") or 0)
-            if p.get("kind") == "sequencer":
-                continue  # shown above
-            pledged += 1
-            wk = [d for d in p.get("days", []) if week.has_ms(d["time"])]
-            k = sum(d.get("kntqAmount") or 0 for d in wk)
-            if k:
-                b = sum(d.get("burnedKntqAmount") or 0 for d in wk)
-                lk = sum(d.get("lockedKntqAmount") or 0 for d in wk)
-                u = sum(d.get("usdValue") or 0 for d in wk)
-                extra = [x for x in (f"{num(b)} burned" if b else "",
-                                     f"{num(lk)} locked" if lk else "") if x]
-                active.append((u, f"   – {p.get('title')}: {num(k)} KNTQ ({usd(u)})"
-                                  + (f", {', '.join(extra)}" if extra else "")))
-        lines.append(f"• Elysium apps: {len(active)} of {pledged} pledged apps bought this week "
-                     f"({usd(total_usd)} spent on KNTQ all time)")
-        lines += [line for _, line in sorted(active, reverse=True)]
+        lines += ecosystem_lines(data["ecosystem"], week)
+    return lines
+
+
+def _app_totals(p: dict) -> tuple[float, float, float, float, int | None]:
+    """All-time (KNTQ, USD, burned, locked, last buy ms) for one ecosystem app.
+
+    Uses the API's `totals` when present, else adds up the daily rows.
+    """
+    t = p.get("totals") or {}
+    days = p.get("days") or []
+
+    def pick(key: str) -> float:
+        if t.get(key) is not None:
+            return float(t[key])
+        return float(sum(d.get(key) or 0 for d in days))
+
+    last = t.get("lastTime")
+    if last is None:
+        times = [d["time"] for d in days if (d.get("kntqAmount") or 0) > 0]
+        last = max(times) if times else None
+    return (pick("kntqAmount"), pick("usdValue"), pick("burnedKntqAmount"),
+            pick("lockedKntqAmount"), last)
+
+
+def _pledge(p: dict) -> str:
+    share = p.get("share")
+    label = f"{share:g}%" if isinstance(share, (int, float)) else "pledged"
+    return label + (" unconfirmed" if p.get("isUnconfirmed") else "")
+
+
+def ecosystem_lines(eco: dict, week: Week) -> list[str]:
+    """Elysium apps that pledged revenue to KNTQ: who bought this week, every
+    app's pledge and all-time buys, and which pledges have not started."""
+    active, total_usd, rows, waiting = [], 0.0, [], []
+    apps = [p for p in eco.get("projects", []) if p.get("kind") != "sequencer"]
+    for p in eco.get("projects", []):
+        total_usd += float((p.get("totals") or {}).get("usdValue") or 0)
+    for p in apps:
+        title = p.get("title") or p.get("slug") or "?"
+        wk = [d for d in p.get("days", []) if week.has_ms(d["time"])]
+        k = sum(d.get("kntqAmount") or 0 for d in wk)
+        if k:
+            b = sum(d.get("burnedKntqAmount") or 0 for d in wk)
+            lk = sum(d.get("lockedKntqAmount") or 0 for d in wk)
+            u = sum(d.get("usdValue") or 0 for d in wk)
+            extra = [x for x in (f"{num(b)} burned" if b else "",
+                                 f"{num(lk)} locked" if lk else "") if x]
+            active.append((u, f"   – {title}: {num(k)} KNTQ ({usd(u)})"
+                              + (f", {', '.join(extra)}" if extra else "")))
+        kntq, spent, burned, locked, last = _app_totals(p)
+        if kntq < 1 and spent < 1:
+            waiting.append((float(p.get("share") or 0), f"{title} {_pledge(p)}"))
+            continue
+        extra = [x for x in (f"{num(burned)} burned" if burned >= 1 else "",
+                             f"{num(locked)} locked" if locked >= 1 else "") if x]
+        if last is not None and last < week.start_ms:
+            day = dt.datetime.fromtimestamp(last / 1000, dt.timezone.utc).date()
+            extra.append(f"last buy {short_date(day)}")
+        rows.append((spent, f"   – {title} ({_pledge(p)}): {num(kntq)} KNTQ ({usd(spent)})"
+                            + (f", {', '.join(extra)}" if extra else "")))
+
+    lines = [(f"• Elysium apps: {len(active)} of {len(apps)} pledged apps bought this week "
+              f"({usd(total_usd)} spent on KNTQ all time)")]
+    lines += [line for _, line in sorted(active, reverse=True)]
+    if rows:
+        lines.append("• App pledges (share of revenue for KNTQ · bought all time):")
+        lines += [line for _, line in sorted(rows, reverse=True)]
+    if waiting:
+        waiting.sort(key=lambda w: (-w[0], w[1].lower()))
+        lines.append(f"• Pledged, no buys yet ({len(waiting)}): "
+                     + ", ".join(name for _, name in waiting))
     return lines
 
 

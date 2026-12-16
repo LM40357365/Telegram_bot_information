@@ -232,13 +232,15 @@
     "days": [],
     "totals": {
      "usdValue": 0
-    }
+    },
+    "share": 40
    },
    {
     "kind": "project",
     "title": "Oxley",
     "days": [],
-    "totals": null
+    "totals": null,
+    "share": 25
    },
    {
     "kind": "project",
@@ -261,7 +263,8 @@
     ],
     "totals": {
      "usdValue": 52711.33
-    }
+    },
+    "share": 100
    },
    {
     "kind": "project",
@@ -284,7 +287,8 @@
     ],
     "totals": {
      "usdValue": 387002.89
-    }
+    },
+    "share": 70
    },
    {
     "kind": "project",
@@ -298,7 +302,8 @@
     ],
     "totals": {
      "usdValue": 145705.44
-    }
+    },
+    "share": 80
    },
    {
     "kind": "sequencer",
