@@ -57,6 +57,7 @@ Every Monday at 09:00 Amsterdam time the bot sends a Kinetiq (KNTQ / kHYPE) summ
 
 - KNTQ price and 7-day move, market cap, FDV, 24h volume
 - Burns all time and this week, Kinetiq's buybacks on HyperCore (KNTQ, USD spent, average price), the Elysium sequencer's share, and which Elysium apps bought, burned or locked KNTQ
+- Every Elysium app that pledged revenue to KNTQ (from Kinetiq's ecosystem page): its pledge, KNTQ and USD bought all time, burned or locked, the date of its last buy if it has gone quiet, and the apps that pledged but haven't bought yet
 - sKNTQ staked and its weekly change, kHYPE TVL, holders and APY
 - Fees from DefiLlama
 - New blog posts and posts in the official announcements channel, with proposals (KIPs), launches and roadmap items listed separately
