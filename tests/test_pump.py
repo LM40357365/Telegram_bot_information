@@ -10,13 +10,42 @@ DAY = 86_400_000
 
 
 def load():
-    """Live DefiLlama, Hyperliquid and Solana data captured 16 Dec 2026 (trimmed)."""
+    """Live pump.fun, DefiLlama, Hyperliquid and Solana data captured 16 Dec 2026 (trimmed)."""
     d = json.loads(FIXTURE.read_text())
     return dt.datetime.fromisoformat(d.pop("now")), d
 
 
+def test_parse_pump_page():
+    row = {"date": "2026-12-15", "revenueUsd": 10.0, "buybacksUsd": 5.0, "isPartial": False}
+    page = ('<script>self.__next_f.push([1,"{\\"days\\":[' + json.dumps(row, separators=(",", ":")).replace('"', '\\"')
+            + ']},\\"circulatingSupply\\":399.5,\\"currentMarketCap\\":917.8"])</script>')
+    out = pump.parse_pump_page(page)
+    assert out["days"] == [row] and out["circulating"] == 399.5 and out["mcap"] == 917.8
+
+
 def test_weekly_digest_from_live_snapshot():
     now, data = load()
+    text = pump.build(data, now, {})
+    assert "Week of 9 Dec – 15 Dec 2026 (UTC)" in text
+    assert "• Buybacks $3.20M, up 7.9% vs last week ($2.97M)" in text
+    assert "buybacks on 7 of 7 days" in text
+    assert "Last 4 weeks: $13.54M (oldest to newest: $3.85M → $3.52M → $2.97M → $3.20M)" in text
+    assert "• 1.34B PUMP bought, up 11.4% vs last week (1.20B)" in text
+    assert "Paid 55.26K SOL in 11,250 buyback transactions" in text
+    assert "0.336% of circulating (399.46B)" in text
+    assert "Buybacks were 49.3% of revenue ($6.50M); the target is 50%" in text
+    assert "All-time buybacks: $522.32M since July 2025" in text
+    assert "Revenue $6.50M, up 7.2% vs last week ($6.06M) (pump.fun)" in text
+    assert "On-chain supply 816.67B: 183.33B PUMP burned since launch (18.3% of 1T)" in text
+    assert "Market cap $917.79M · circulating 399.46B PUMP" in text
+    assert "Buybacks at this week's pace = 18.2% of market cap a year" in text
+    assert "⚠️ Stood out this week\n• Nothing unusual" in text
+    assert len(text) < 4000
+
+
+def test_defillama_fallback_when_pump_fun_fails():
+    now, data = load()
+    data["official"] = RuntimeError("blocked")
     text = pump.build(data, now, {})
     assert "Week of 9 Dec – 15 Dec 2026 (UTC)" in text
     assert "• Buybacks $3.18M, up 10.3% vs last week ($2.88M)" in text
@@ -31,8 +60,7 @@ def test_weekly_digest_from_live_snapshot():
     assert "pump.fun launchpad $581.46M, up 4.9% vs last week ($554.52M) (7 days to 14 Dec)" in text
     assert "• PumpSwap $904.02M, down 5.2% vs last week ($954.00M)" in text
     assert "Buybacks at this week's pace = 20.4% of market cap a year" in text
-    assert "⚠️ Stood out this week\n• Nothing unusual" in text
-    assert len(text) < 4000
+    assert "Unavailable this run: official" in text
 
 
 def test_onchain_burn_with_supply_history():
@@ -55,8 +83,8 @@ def test_failed_source_only_blanks_its_section():
     data["price"] = RuntimeError("down")
     data["supply"] = RuntimeError("down")
     text = pump.build(data, now, {})
-    assert "PUMP bought" not in text and "On-chain supply" not in text
-    assert "• Buybacks $3.18M" in text
+    assert "On-chain supply" not in text and "🪙 PUMP" not in text
+    assert "• Buybacks $3.20M" in text and "1.34B PUMP bought" in text
     assert "Unavailable this run: price, supply" in text
 
 
@@ -70,7 +98,9 @@ def test_no_alerts_on_a_normal_day():
 def test_alerts_fire_on_abnormal_moves():
     now, data = load()
     d = copy.deepcopy(data)
-    d["buybacks"][-1]["v"] = 0
+    full = [r for r in d["official"]["days"] if not r["isPartial"]]
+    full[-1]["buybacksUsd"] = 0
+    full[-2]["buybackPercentage"] = 30.0
     d["revenue"][-1]["v"] *= 3
     d["price"][-1]["c"] = d["price"][-2]["c"] * 0.8
     d["llama"]["tvl"][-1]["v"] = d["llama"]["tvl"][-2]["v"] * 0.8
@@ -78,6 +108,10 @@ def test_alerts_fire_on_abnormal_moves():
     alerts = pump.check_alerts(d, now, state)
     keys = [k.split(":")[1] for k, _ in alerts]
     assert keys == ["buyback_zero", "revenue_spike", "price", "tvl", "mint"]
+    # the share alert looks at the last full day only
+    full[-1]["buybacksUsd"], full[-1]["buybackPercentage"] = 400_000.0, 40.0
+    alerts = pump.check_alerts(d, now, {})
+    assert any(k.startswith("pump:share_low:") and "40.0% of revenue" in m for k, m in alerts)
     assert any("PUMP -20.0% since yesterday's close" in m for _, m in alerts)
 
 
@@ -85,8 +119,9 @@ def test_weekly_anomalies_list_unusual_days():
     now, data = load()
     d = copy.deepcopy(data)
     week = pump.data_week(d, now)
-    for p in d["buybacks"]:
-        if p["t"] == week.start_ms + 3 * DAY:
-            p["v"] *= 4
+    day = dt.datetime.fromtimestamp((week.start_ms + 3 * DAY) / 1000, dt.timezone.utc).date().isoformat()
+    for r in d["official"]["days"]:
+        if r["date"] == day:
+            r["buybacksUsd"] *= 4
     text = pump.build(d, now, {})
     assert "• 12 Dec: buybacks" in text and "the 30-day median" in text

@@ -1,8 +1,12 @@
 """Pump (pump.fun, PUMP token): weekly digest focused on buybacks, and alerts.
 
 Data, all public and keyless:
+- pump.fun/pump-token: Pump's own daily buyback table (USD, SOL, PUMP bought,
+  share of revenue, revenue), circulating supply and market cap. This is the
+  primary buyback source.
 - DefiLlama: pump.fun / PumpSwap fees, revenue, the revenue that buys back
-  PUMP ("holders revenue"), trading volume, TVL and PUMP market cap.
+  PUMP ("holders revenue", used if pump.fun can't be read), trading volume,
+  TVL and PUMP market cap.
 - Hyperliquid: PUMP price (daily candles), used to turn USD buybacks into an
   estimate of PUMP bought.
 - Solana RPC: PUMP's on-chain supply. Bought-back PUMP is burned, so the
@@ -14,7 +18,9 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import json
 import logging
+import re
 import statistics
 from typing import Any
 
@@ -28,6 +34,8 @@ LLAMA = "https://api.llama.fi"
 HL_INFO = "https://api.hyperliquid.xyz/info"
 SOLANA_RPC = "https://api.mainnet-beta.solana.com"
 PUMP_MINT = "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
+PUMP_PAGE = "https://pump.fun/pump-token"
+TARGET_SHARE = 50.0      # % of revenue the program spends on buybacks
 ORIGINAL_SUPPLY = 1_000_000_000_000  # 1T PUMP at launch
 DAY_MS = 86_400_000
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; pump-digest-bot/1.0)"}
@@ -39,6 +47,7 @@ REVENUE_SPIKE = 2.0
 REVENUE_DROP = 0.5
 PRICE_MOVE_PCT = 15.0    # PUMP daily candle move
 TVL_DROP_PCT = -15.0
+SHARE_LOW_PCT = 45.0     # a full day's buyback share below this is flagged
 SUPPLY_HISTORY_DAYS = 60
 
 
@@ -89,6 +98,29 @@ async def price_candles(client: httpx.AsyncClient, now: dt.datetime) -> list[dic
     return [{"t": int(c["t"]), "o": float(c["o"]), "c": float(c["c"])} for c in rows]
 
 
+def parse_pump_page(page: str) -> dict:
+    """Pump's daily buyback rows and supply figures, from the data embedded in
+    pump.fun/pump-token."""
+    text = page.replace('\\"', '"')
+    days = {}
+    for raw in re.findall(r'\{"date":"\d{4}-\d\d-\d\d"[^{}]*"buybacksUsd"[^{}]*\}', text):
+        row = json.loads(raw)
+        days[row["date"]] = row
+    if not days:
+        raise ValueError("no buyback rows found on pump.fun/pump-token")
+    out: dict[str, Any] = {"days": [days[k] for k in sorted(days)]}
+    m = re.search(r'"circulatingSupply":([\d.]+),"currentMarketCap":([\d.]+)', text)
+    if m:
+        out["circulating"], out["mcap"] = float(m.group(1)), float(m.group(2))
+    return out
+
+
+async def official(client: httpx.AsyncClient) -> dict:
+    r = await client.get(PUMP_PAGE, headers=HEADERS, follow_redirects=True)
+    r.raise_for_status()
+    return parse_pump_page(r.text)
+
+
 async def onchain_supply(client: httpx.AsyncClient) -> float:
     res = await _post(client, SOLANA_RPC, {"jsonrpc": "2.0", "id": 1, "method": "getTokenSupply",
                                            "params": [PUMP_MINT]})
@@ -100,6 +132,7 @@ async def snapshot(now: dt.datetime | None = None) -> dict[str, Any]:
     now = now or dt.datetime.now(dt.timezone.utc)
     async with httpx.AsyncClient(timeout=30) as client:
         jobs = {
+            "official": official(client),
             "buybacks": llama_series(client, "fees", "pump", "dailyHoldersRevenue"),
             "revenue": llama_series(client, "fees", "pump", "dailyRevenue"),
             "fees": llama_series(client, "fees", "pump", "dailyFees"),
@@ -123,6 +156,37 @@ async def snapshot(now: dt.datetime | None = None) -> dict[str, Any]:
 
 def _ok(data: dict, *keys: str) -> bool:
     return all(k in data and not isinstance(data[k], Exception) for k in keys)
+
+
+def _day_ms(date: str) -> int:
+    d = dt.date.fromisoformat(date)
+    return int(dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone.utc).timestamp() * 1000)
+
+
+def prepare(data: dict) -> dict:
+    """Use pump.fun's own buyback table where it loaded: its full days become
+    the buyback series (DefiLlama's stays under `llama_buybacks`), with exact
+    PUMP bought, SOL spent, revenue and transaction counts per day."""
+    if not _ok(data, "official") or "days" not in data["official"]:
+        return data
+    rows = [r for r in data["official"]["days"] if not r.get("isPartial")]
+    if not rows:
+        return data
+    out = dict(data)
+    if "buybacks" in data:
+        out["llama_buybacks"] = data["buybacks"]
+
+    def series(field: str) -> list[dict]:
+        return [{"t": _day_ms(r["date"]), "v": float(r.get(field) or 0)} for r in rows]
+
+    out["buybacks"] = series("buybacksUsd")
+    out["bought"] = series("pumpTokensBought")
+    out["sol"] = series("buybacksSol")
+    out["official_revenue"] = series("revenueUsd")
+    out["txs"] = series("transactionCount")
+    out["share"] = series("buybackPercentage")
+    out["cumulative"] = float(rows[-1].get("cumulativeBuybackUsd") or 0)
+    return out
 
 
 def window_sum(series: list[dict], week: Week) -> float:
@@ -152,7 +216,7 @@ def series_week(series: list[dict], week: Week) -> tuple[Week, str]:
 
 
 def data_week(data: dict, now: dt.datetime) -> Week:
-    """7 full days ending at the last day DefiLlama has buyback data for, so a
+    """7 full days ending at the last full day there is buyback data for, so a
     lagging day isn't counted as zero."""
     week = Week(now)
     if _ok(data, "buybacks") and data["buybacks"]:
@@ -169,7 +233,10 @@ def close_on(candles: list[dict], ms: int) -> float | None:
 
 
 def pump_bought(data: dict, week: Week) -> float | None:
-    """Estimate PUMP bought: each day's USD buybacks ÷ that day's PUMP close."""
+    """PUMP bought: exact from pump.fun's table, otherwise estimated as each
+    day's USD buybacks ÷ that day's PUMP close."""
+    if "bought" in data:
+        return window_sum(data["bought"], week)
     if not _ok(data, "price") or not data["price"]:
         return None
     total = 0.0
@@ -187,9 +254,19 @@ def price_now(data: dict) -> float | None:
 
 
 def circulating(data: dict) -> float:
+    if _ok(data, "official") and data["official"].get("circulating"):
+        return data["official"]["circulating"]
     price = price_now(data)
     if _ok(data, "llama") and price:
         return data["llama"]["mcap"] / price
+    return 0.0
+
+
+def market_cap(data: dict) -> float:
+    if _ok(data, "official") and data["official"].get("mcap"):
+        return data["official"]["mcap"]
+    if _ok(data, "llama"):
+        return data["llama"].get("mcap") or 0.0
     return 0.0
 
 
@@ -226,14 +303,18 @@ def section_buybacks(data: dict, week: Week, state: dict) -> list[str]:
     lines.append(f"• Last 4 weeks: {usd(sum(month))} "
                  f"(oldest to newest: {' → '.join(usd(m) for m in reversed(month))})")
 
+    exact = "bought" in data
     bought = pump_bought(data, week)
     bought_before = pump_bought(data, week.earlier())
     circ = circulating(data)
     if bought:
-        line = f"• ≈ {num(bought)} PUMP bought (at each day's price)"
+        line = f"• {num(bought)} PUMP bought" if exact else f"• ≈ {num(bought)} PUMP bought (at each day's price)"
         if bought_before:
             line += f", {versus(bought, bought_before)}"
         lines.append(line)
+        if exact:
+            sol, txs = window_sum(data["sol"], week), window_sum(data["txs"], week)
+            lines.append(f"  Paid {num(sol)} SOL in {int(txs):,} buyback transactions")
         share = f"  = {bought / ORIGINAL_SUPPLY * 100:.3f}% of the original 1T supply"
         if circ:
             share += f" · {bought / circ * 100:.3f}% of circulating ({num(circ)})"
@@ -243,10 +324,22 @@ def section_buybacks(data: dict, week: Week, state: dict) -> list[str]:
             lines.append(f"• At this pace: about {num(bought * 52)} PUMP a year, "
                          f"{bought * 52 / circ * 100:.1f}% of circulating supply")
 
-    if _ok(data, "revenue"):
+    if "official_revenue" in data:
+        rev = window_sum(data["official_revenue"], week)
+        if rev:
+            share = this / rev * 100
+            low = [p for p in data["share"] if week.has_ms(p["t"]) and p["v"] < SHARE_LOW_PCT]
+            lines.append(f"• Buybacks were {share:.1f}% of revenue ({usd(rev)}); "
+                         f"the target is {TARGET_SHARE:.0f}%")
+            if low:
+                lines.append("  Below " + f"{SHARE_LOW_PCT:.0f}% on " +
+                             ", ".join(f"{_day(p['t'])} ({p['v']:.1f}%)" for p in low))
+    elif _ok(data, "revenue"):
         rev = window_sum(data["revenue"], week)
         if rev:
             lines.append(f"• Buybacks were {this / rev * 100:.0f}% of total revenue ({usd(rev)})")
+    if data.get("cumulative"):
+        lines.append(f"• All-time buybacks: {usd(data['cumulative'])} since July 2025")
 
     if _ok(data, "supply"):
         supply = data["supply"]
@@ -264,11 +357,18 @@ def section_buybacks(data: dict, week: Week, state: dict) -> list[str]:
 
 
 def section_revenue(data: dict, week: Week, state: dict) -> list[str]:
-    lines = ["💰 Revenue & fees (DefiLlama)"]
+    lines = ["💰 Revenue & fees"]
+    if "official_revenue" in data:
+        rev = data["official_revenue"]
+        this, last = window_sum(rev, week), window_sum(rev, week.earlier())
+        lines.append(f"• Revenue {usd(this)}, {vs_usd(this, last)} (pump.fun)")
     for key, label in (("fees", "Fees"), ("revenue", "Revenue")):
-        if _ok(data, key):
-            this, last = window_sum(data[key], week), window_sum(data[key], week.earlier())
-            lines.append(f"• {label} {usd(this)}, {vs_usd(this, last)}")
+        if key == "revenue" and "official_revenue" in data:
+            continue
+        if _ok(data, key) and data[key]:
+            wk, note = series_week(data[key], week)
+            this, last = window_sum(data[key], wk), window_sum(data[key], wk.earlier())
+            lines.append(f"• {label} {usd(this)}, {vs_usd(this, last)} (DefiLlama){note}")
     parts = []
     for key, label in (("launchpad_revenue", "pump.fun launchpad"), ("pumpswap_revenue", "PumpSwap")):
         if _ok(data, key):
@@ -302,9 +402,9 @@ def section_token(data: dict, week: Week, state: dict) -> list[str]:
     end = close_on(candles, week.end_ms - 1)
     move = f" ({pct((end / start - 1) * 100)} over the week)" if start and end else ""
     lines.append(f"• Price ${price:,.6f}{move}")
-    if _ok(data, "llama") and data["llama"]["mcap"]:
-        mcap = data["llama"]["mcap"]
-        lines.append(f"• Market cap {usd(mcap)}")
+    mcap = market_cap(data)
+    if mcap:
+        lines.append(f"• Market cap {usd(mcap)} · circulating {num(circulating(data))} PUMP")
         if _ok(data, "buybacks"):
             yearly = window_sum(data["buybacks"], week) * 52
             lines.append(f"  Buybacks at this week's pace = {yearly / mcap * 100:.1f}% of market cap a year")
@@ -343,6 +443,7 @@ def weekly_anomalies(data: dict, week: Week) -> list[str]:
 def build(data: dict[str, Any], now: dt.datetime | None = None, state: dict | None = None) -> str:
     now = now or dt.datetime.now(dt.timezone.utc)
     state = state or {}
+    data = prepare(data)
     week = data_week(data, now)
     parts = [f"🟢 Pump weekly digest\nWeek of {week.label} (UTC)"]
     for needs, fn in SECTIONS:
@@ -361,7 +462,7 @@ def build(data: dict[str, Any], now: dt.datetime | None = None, state: dict | No
     except Exception as exc:
         log.warning("Pump anomalies failed: %s", exc)
     failed = sorted(k for k, v in data.items() if isinstance(v, Exception))
-    footer = "fees.pump.fun · defillama.com/protocol/pump"
+    footer = "pump.fun/pump-token · defillama.com/protocol/pump"
     if failed:
         footer = f"Unavailable this run: {', '.join(failed)}\n" + footer
     parts.append(footer)
@@ -383,6 +484,8 @@ def check_alerts(data: dict, now: dt.datetime, state: dict) -> list[tuple[str, s
     supply in `state` as a side effect."""
     alerts: list[tuple[str, str]] = []
     today = now.astimezone(dt.timezone.utc).date().isoformat()
+    data = prepare(data)
+    src = "pump.fun" if "bought" in data else "DefiLlama"
 
     for key, label, hi, lo in (("buybacks", "buybacks", BUYBACK_SPIKE, BUYBACK_DROP),
                                ("revenue", "revenue", REVENUE_SPIKE, REVENUE_DROP)):
@@ -397,7 +500,7 @@ def check_alerts(data: dict, now: dt.datetime, state: dict) -> list[tuple[str, s
         ratio = last["v"] / median
         if key == "buybacks" and last["v"] == 0:
             alerts.append((f"pump:buyback_zero:{last['t']}",
-                           f"🟢⏸ Pump made no PUMP buybacks on {_day(last['t'])} (DefiLlama)"))
+                           f"🟢⏸ Pump made no PUMP buybacks on {_day(last['t'])} ({src})"))
         elif ratio >= hi:
             alerts.append((f"pump:{key}_spike:{last['t']}",
                            f"🟢📈 Pump {label} {usd(last['v'])} on {_day(last['t'])}, "
@@ -406,6 +509,13 @@ def check_alerts(data: dict, now: dt.datetime, state: dict) -> list[tuple[str, s
             alerts.append((f"pump:{key}_drop:{last['t']}",
                            f"🟢📉 Pump {label} only {usd(last['v'])} on {_day(last['t'])}, "
                            f"{ratio:.1f}x the 30-day median"))
+
+    if "share" in data and data["share"]:
+        last = data["share"][-1]
+        if 0 < last["v"] < SHARE_LOW_PCT:
+            alerts.append((f"pump:share_low:{last['t']}",
+                           f"🟢⚠️ Pump spent only {last['v']:.1f}% of revenue on buybacks on "
+                           f"{_day(last['t'])} (target {TARGET_SHARE:.0f}%)"))
 
     if _ok(data, "price") and data["price"]:
         c = data["price"][-1]

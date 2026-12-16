@@ -83,15 +83,15 @@ Data comes from Lighter's public API (mainnet.zklighter.elliot.ai) and DefiLlama
 
 Every Monday at 09:00 Amsterdam time the bot sends a Pump (pump.fun, PUMP) summary of the previous week, each figure compared with the week before. `/pump` shows it on demand.
 
-- **PUMP buybacks and burns**: USD spent on buybacks (DefiLlama), daily average, biggest day, last 4 weeks, PUMP bought (each day's USD ÷ that day's PUMP price), share of the 1T original and of circulating supply, average buyback price, yearly pace, buybacks as a share of revenue, PUMP's on-chain supply and how much has been burned since launch, and the on-chain burn this week (once the bot has stored a week of supply readings)
+- **PUMP buybacks and burns**: from Pump's own table on [pump.fun/pump-token](https://pump.fun/pump-token): USD spent, daily average, biggest day, last 4 weeks, exact PUMP bought, SOL spent and number of buyback transactions, share of the 1T original and of circulating supply, average buyback price, yearly pace, buybacks as a share of revenue against the 50% target, all-time buybacks, PUMP's on-chain supply and how much has been burned since launch, and the on-chain burn this week (once the bot has stored a week of supply readings)
 - **Revenue and fees**, split between the pump.fun launchpad and PumpSwap
 - **Trading volume** on the launchpad and PumpSwap, and TVL
 - **PUMP**: price and weekly move, market cap, buybacks as a share of market cap
 - **Stood out this week**: days with no buybacks, or buybacks or revenue far from the 30-day median
 
-**Alerts.** Every 3 hours (once per day per alert): no buybacks on a day; buybacks or revenue 2x or more, or 0.4x / 0.5x or less, the 30-day median; PUMP moves 15% from yesterday's close; PumpSwap TVL falls 15% in 24h; PUMP's on-chain supply goes up (new tokens minted).
+**Alerts.** Every 3 hours (once per day per alert): no buybacks on a day; a full day where less than 45% of revenue went to buybacks; buybacks or revenue 2x or more, or 0.4x / 0.5x or less, the 30-day median; PUMP moves 15% from yesterday's close; PumpSwap TVL falls 15% in 24h; PUMP's on-chain supply goes up (new tokens minted).
 
-Data: DefiLlama (fees, revenue, holders revenue = buybacks, volume, TVL, market cap), Hyperliquid (PUMP price) and Solana's public RPC (PUMP supply). No keys needed. Settings: `PUMP_DIGEST`, `PUMP_DIGEST_TZ`, `PUMP_ALERT_HOURS` (`0` = off).
+Data: pump.fun/pump-token (daily buybacks, PUMP bought, revenue, circulating supply, market cap), DefiLlama (fees, revenue by product, volume, TVL; its holders revenue is the buyback fallback if pump.fun can't be read), Hyperliquid (PUMP price) and Solana's public RPC (PUMP supply). No keys needed. Settings: `PUMP_DIGEST`, `PUMP_DIGEST_TZ`, `PUMP_ALERT_HOURS` (`0` = off).
 
 ## Security
 
