@@ -33,6 +33,7 @@ By default you get full fills, liquidation alerts, and daily and weekly summarie
 | `/status` | WebSocket and API health |
 | `/kntq` | Kinetiq digest for the last 7 full days (see below) |
 | `/lighter` | Lighter digest for the last 7 full days (see below) |
+| `/pump` | Pump digest for the last 7 full days, focused on PUMP buybacks (see below) |
 
 Add a wallet label to any snapshot command to see only that wallet, e.g. `/positions main`.
 
@@ -77,6 +78,20 @@ Every Monday at 09:00 Amsterdam time the bot sends a Lighter summary of the prev
 **Alerts.** Every 3 hours the bot checks Lighter and messages you (once per day per alert) when daily volume is 2x or more, or 0.4x or less, the 30-day median; open interest moves 25% in a day; TVL falls 10% or jumps 15% in 24h; net withdrawals in a day exceed 3% of TVL; LIT moves 15% in 24h; the treasury has not bought LIT for 24 hours; or the treasury's LIT balance falls (usually the quarterly burn).
 
 Data comes from Lighter's public API (mainnet.zklighter.elliot.ai) and DefiLlama. No keys needed. Settings: `LIGHTER_DIGEST` (e.g. `fri 18:00`, or `off`), `LIGHTER_DIGEST_TZ`, and `LIGHTER_ALERT_HOURS` (`0` turns alerts off).
+
+## Pump weekly digest and alerts
+
+Every Monday at 09:00 Amsterdam time the bot sends a Pump (pump.fun, PUMP) summary of the previous week, each figure compared with the week before. `/pump` shows it on demand.
+
+- **PUMP buybacks and burns**: USD spent on buybacks (DefiLlama), daily average, biggest day, last 4 weeks, PUMP bought (each day's USD ÷ that day's PUMP price), share of the 1T original and of circulating supply, average buyback price, yearly pace, buybacks as a share of revenue, PUMP's on-chain supply and how much has been burned since launch, and the on-chain burn this week (once the bot has stored a week of supply readings)
+- **Revenue and fees**, split between the pump.fun launchpad and PumpSwap
+- **Trading volume** on the launchpad and PumpSwap, and TVL
+- **PUMP**: price and weekly move, market cap, buybacks as a share of market cap
+- **Stood out this week**: days with no buybacks, or buybacks or revenue far from the 30-day median
+
+**Alerts.** Every 3 hours (once per day per alert): no buybacks on a day; buybacks or revenue 2x or more, or 0.4x / 0.5x or less, the 30-day median; PUMP moves 15% from yesterday's close; PumpSwap TVL falls 15% in 24h; PUMP's on-chain supply goes up (new tokens minted).
+
+Data: DefiLlama (fees, revenue, holders revenue = buybacks, volume, TVL, market cap), Hyperliquid (PUMP price) and Solana's public RPC (PUMP supply). No keys needed. Settings: `PUMP_DIGEST`, `PUMP_DIGEST_TZ`, `PUMP_ALERT_HOURS` (`0` = off).
 
 ## Security
 
@@ -152,6 +167,9 @@ Optional settings like `TIMEZONE` or `LIQ_WARN_PCT` can go under `[env]` in `fly
 | `LIGHTER_DIGEST` | no | `mon 09:00` | Lighter weekly digest day and time, or `off` |
 | `LIGHTER_DIGEST_TZ` | no | `Europe/Amsterdam` | Time zone for `LIGHTER_DIGEST` |
 | `LIGHTER_ALERT_HOURS` | no | `3` | How often to check Lighter for abnormal moves, `0` = off |
+| `PUMP_DIGEST` | no | `mon 09:00` | Pump weekly digest day and time, or `off` |
+| `PUMP_DIGEST_TZ` | no | `Europe/Amsterdam` | Time zone for `PUMP_DIGEST` |
+| `PUMP_ALERT_HOURS` | no | `3` | How often to check Pump for abnormal moves, `0` = off |
 | `LIQ_WARN_PCT`, `PNL_STEP_USD`, `PNL_STEP_PCT`, `FUNDING_MIN_USD`, `DAILY_SUMMARY_TIME`, `WEEKLY_SUMMARY` | no | 10, 500, 10, 1, 08:00, mon 08:00 | Starting values. `/alerts` overrides them |
 | `MONITOR_INTERVAL` | no | `30` | Seconds between liquidation/PnL checks (min 5) |
 | `LOG_LEVEL` | no | `INFO` | |

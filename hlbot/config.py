@@ -106,6 +106,9 @@ class Config:
     lighter_digest: str = "mon 09:00"
     lighter_tz: ZoneInfo = field(default_factory=lambda: ZoneInfo("Europe/Amsterdam"))
     lighter_alert_hours: float = 3.0
+    pump_digest: str = "mon 09:00"
+    pump_tz: ZoneInfo = field(default_factory=lambda: ZoneInfo("Europe/Amsterdam"))
+    pump_alert_hours: float = 3.0
     monitor_interval: float = 30.0
     log_level: str = "INFO"
 
@@ -139,6 +142,9 @@ class Config:
         lighter = os.getenv("LIGHTER_DIGEST", "mon 09:00").strip() or "off"
         parse_weekly(lighter)
         lighter_tz = os.getenv("LIGHTER_DIGEST_TZ", "Europe/Amsterdam").strip() or "Europe/Amsterdam"
+        pump = os.getenv("PUMP_DIGEST", "mon 09:00").strip() or "off"
+        parse_weekly(pump)
+        pump_tz = os.getenv("PUMP_DIGEST_TZ", "Europe/Amsterdam").strip() or "Europe/Amsterdam"
         parse_hhmm(summary)  # validate early
 
         return cls(
@@ -159,6 +165,9 @@ class Config:
             lighter_digest=lighter,
             lighter_tz=ZoneInfo(lighter_tz),
             lighter_alert_hours=max(0.0, _float("LIGHTER_ALERT_HOURS", 3.0)),
+            pump_digest=pump,
+            pump_tz=ZoneInfo(pump_tz),
+            pump_alert_hours=max(0.0, _float("PUMP_ALERT_HOURS", 3.0)),
             monitor_interval=max(5.0, _float("MONITOR_INTERVAL", 30.0)),
             log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper(),
         )
