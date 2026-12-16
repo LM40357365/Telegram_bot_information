@@ -21,7 +21,7 @@ from telegram.ext import (
     filters,
 )
 
-from . import fmt, kinetiq, lighter
+from . import fmt, kinetiq, lighter, pump
 from .alerts import AlertRouter
 from .config import WEEKDAYS, Config, ConfigError, is_address, parse_hhmm, parse_weekly
 from .db import SETTINGS, Database
@@ -48,6 +48,7 @@ COMMANDS = [
     ("status", "Connection status"),
     ("kntq", "Kinetiq weekly digest: KNTQ burns, buybacks, staking, kHYPE, news"),
     ("lighter", "Lighter weekly digest: LIT buybacks, volume, OI, TVL, fees"),
+    ("pump", "Pump weekly digest: PUMP buybacks and burns, revenue, volume"),
     ("help", "Show help"),
 ]
 
@@ -72,6 +73,9 @@ Full fills, liquidation warnings, liquidations, funding payments, and daily and 
 
 <b>Lighter</b>
 /lighter · the weekly Lighter digest (LIT buybacks, volume, open interest, TVL, fees). Also sent every week, plus alerts when something looks abnormal.
+
+<b>Pump</b>
+/pump · the weekly Pump digest (PUMP buybacks and burns, revenue, volume). Also sent every week, plus alerts when something looks abnormal.
 
 <b>Wallets</b>
 /wallets · /addwallet 0x… [label] · /removewallet label
@@ -159,6 +163,13 @@ class HyperliquidBot:
                 first=300,
                 name="lighter_alerts",
             )
+        if self.config.pump_alert_hours > 0:
+            app.job_queue.run_repeating(
+                self._pump_alerts_job,
+                interval=self.config.pump_alert_hours * 3600,
+                first=120,
+                name="pump_alerts",
+            )
         wallets = ", ".join(label for _, label in self.db.wallets()) or "none yet, use /addwallet"
         await self.send(f"🤖 Bot started. Watching: {escape(wallets)}")
 
@@ -214,6 +225,40 @@ class HyperliquidBot:
                 name="lighter_digest",
             )
 
+        for job in jq.get_jobs_by_name("pump_digest"):
+            job.schedule_removal()
+        pw = parse_weekly(self.config.pump_digest)
+        if pw is not None:
+            day, pat = pw
+            jq.run_daily(
+                self._pump_job,
+                time=dtime(pat.hour, pat.minute, tzinfo=self.config.pump_tz),
+                days=((day + 1) % 7,),  # PTB counts days from Sunday = 0
+                name="pump_digest",
+            )
+
+    async def _pump_digest_text(self) -> str:
+        state = self.db.get_state("pump", {}) or {}
+        text = await pump.digest(state)
+        self.db.set_state("pump", state)
+        return text
+
+    async def _pump_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
+        await self.send(escape(await self._pump_digest_text()))
+
+    async def _pump_alerts_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
+        now = datetime.now(timezone.utc)
+        try:
+            data = await pump.snapshot(now)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Pump alert check failed: %s", exc)
+            return
+        state = self.db.get_state("pump", {}) or {}
+        for key, text in pump.check_alerts(data, now, state):
+            if self.db.mark_sent(key):
+                await self.send(escape(text))
+        self.db.set_state("pump", state)
+
     async def _lighter_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
         await self.send(escape(await lighter.digest()))
 
@@ -262,6 +307,7 @@ class HyperliquidBot:
             "status": self.cmd_status,
             "kntq": self.cmd_kntq,
             "lighter": self.cmd_lighter,
+            "pump": self.cmd_pump,
         }
         for name, fn in handlers.items():
             self.app.add_handler(CommandHandler(name, self._guard(fn), filters=allowed))
@@ -482,6 +528,9 @@ class HyperliquidBot:
     async def cmd_lighter(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await self.reply(update, "Collecting Lighter data, this takes about a minute…")
         await self.reply(update, escape(await lighter.digest()))
+
+    async def cmd_pump(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        await self.reply(update, escape(await self._pump_digest_text()))
 
     async def cmd_status(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         now = time.time()
