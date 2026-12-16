@@ -21,7 +21,7 @@ from telegram.ext import (
     filters,
 )
 
-from . import fmt, kinetiq, lighter, pump
+from . import fmt, kinetiq, lighter, pump, venice
 from .alerts import AlertRouter
 from .config import WEEKDAYS, Config, ConfigError, is_address, parse_hhmm, parse_weekly
 from .db import SETTINGS, Database
@@ -49,6 +49,7 @@ COMMANDS = [
     ("kntq", "Kinetiq weekly digest: KNTQ burns, buybacks, staking, kHYPE, news"),
     ("lighter", "Lighter weekly digest: LIT buybacks, volume, OI, TVL, fees"),
     ("pump", "Pump weekly digest: PUMP buybacks and burns, revenue, volume"),
+    ("vvv", "Venice weekly digest: VVV burns, staking, supply"),
     ("help", "Show help"),
 ]
 
@@ -76,6 +77,9 @@ Full fills, liquidation warnings, liquidations, funding payments, and daily and 
 
 <b>Pump</b>
 /pump · the weekly Pump digest (PUMP buybacks and burns, revenue, volume). Also sent every week, plus alerts when something looks abnormal.
+
+<b>Venice</b>
+/vvv · the weekly Venice digest (VVV buy-and-burns, emissions, staking, DIEM). Also sent every week, plus alerts on big burns and abnormal moves.
 
 <b>Wallets</b>
 /wallets · /addwallet 0x… [label] · /removewallet label
@@ -170,6 +174,13 @@ class HyperliquidBot:
                 first=120,
                 name="pump_alerts",
             )
+        if self.config.venice_alert_hours > 0:
+            app.job_queue.run_repeating(
+                self._venice_alerts_job,
+                interval=self.config.venice_alert_hours * 3600,
+                first=180,
+                name="venice_alerts",
+            )
         wallets = ", ".join(label for _, label in self.db.wallets()) or "none yet, use /addwallet"
         await self.send(f"🤖 Bot started. Watching: {escape(wallets)}")
 
@@ -237,6 +248,18 @@ class HyperliquidBot:
                 name="pump_digest",
             )
 
+        for job in jq.get_jobs_by_name("venice_digest"):
+            job.schedule_removal()
+        vw = parse_weekly(self.config.venice_digest)
+        if vw is not None:
+            day, vat = vw
+            jq.run_daily(
+                self._venice_job,
+                time=dtime(vat.hour, vat.minute, tzinfo=self.config.venice_tz),
+                days=((day + 1) % 7,),  # PTB counts days from Sunday = 0
+                name="venice_digest",
+            )
+
     async def _pump_digest_text(self) -> str:
         state = self.db.get_state("pump", {}) or {}
         text = await pump.digest(state)
@@ -258,6 +281,22 @@ class HyperliquidBot:
             if self.db.mark_sent(key):
                 await self.send(escape(text))
         self.db.set_state("pump", state)
+
+    async def _venice_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
+        await self.send(escape(await venice.digest()))
+
+    async def _venice_alerts_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
+        now = datetime.now(timezone.utc)
+        try:
+            data = await venice.alert_snapshot(now)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Venice alert check failed: %s", exc)
+            return
+        state = self.db.get_state("venice", {}) or {}
+        for key, text in venice.check_alerts(data, now, state):
+            if self.db.mark_sent(key):
+                await self.send(escape(text))
+        self.db.set_state("venice", state)
 
     async def _lighter_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
         await self.send(escape(await lighter.digest()))
@@ -308,6 +347,7 @@ class HyperliquidBot:
             "kntq": self.cmd_kntq,
             "lighter": self.cmd_lighter,
             "pump": self.cmd_pump,
+            "vvv": self.cmd_vvv,
         }
         for name, fn in handlers.items():
             self.app.add_handler(CommandHandler(name, self._guard(fn), filters=allowed))
@@ -531,6 +571,9 @@ class HyperliquidBot:
 
     async def cmd_pump(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await self.reply(update, escape(await self._pump_digest_text()))
+
+    async def cmd_vvv(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        await self.reply(update, escape(await venice.digest()))
 
     async def cmd_status(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         now = time.time()

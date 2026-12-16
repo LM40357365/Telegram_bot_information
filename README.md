@@ -34,6 +34,7 @@ By default you get full fills, liquidation alerts, and daily and weekly summarie
 | `/kntq` | Kinetiq digest for the last 7 full days (see below) |
 | `/lighter` | Lighter digest for the last 7 full days (see below) |
 | `/pump` | Pump digest for the last 7 full days, focused on PUMP buybacks (see below) |
+| `/vvv` | Venice digest for the last 7 full days, focused on VVV burns (see below) |
 
 Add a wallet label to any snapshot command to see only that wallet, e.g. `/positions main`.
 
@@ -92,6 +93,19 @@ Every Monday at 09:00 Amsterdam time the bot sends a Pump (pump.fun, PUMP) summa
 **Alerts.** Every 3 hours (once per day per alert): no buybacks on a day; a full day where less than 45% of revenue went to buybacks; buybacks or revenue 2x or more, or 0.4x / 0.5x or less, the 30-day median; PUMP moves 15% from yesterday's close; PumpSwap TVL falls 15% in 24h; PUMP's on-chain supply goes up (new tokens minted).
 
 Data: pump.fun/pump-token (daily buybacks, PUMP bought, revenue, circulating supply, market cap), DefiLlama (fees, revenue by product, volume, TVL; its holders revenue is the buyback fallback if pump.fun can't be read), Hyperliquid (PUMP price) and Solana's public RPC (PUMP supply). No keys needed. Settings: `PUMP_DIGEST`, `PUMP_DIGEST_TZ`, `PUMP_ALERT_HOURS` (`0` = off).
+
+
+## Venice (VVV) weekly digest and alerts
+
+Every Monday at 09:00 Amsterdam time the bot sends a Venice summary of the previous week, each figure compared with the week before. `/vvv` shows it on demand.
+
+- **VVV buy-and-burn**: VVV burned this week (exact, on-chain) and its USD value, share of supply and circulating supply, last 4 weeks, daily average, biggest day, burns vs the VVV emitted to stakers and the week's net supply change, this month's burns vs last month's (from Venice), and total burned
+- **Staking & DIEM**: staked VVV and APR, VVV locked to mint DIEM and DIEM supply vs its target, daily emissions
+- **VVV**: price and weekly move, market cap, circulating vs total supply, burns at this week's pace as a share of circulating supply
+
+**Alerts.** Every 3 hours (once per event): a burn of 5,000 VVV or more since the last check (the monthly discretionary burn); a full day with no burns; VVV moves 15% from yesterday's close; staked VVV falls 3% or more in 24h.
+
+Data: Venice's own token API (the numbers on [venice.ai/token](https://venice.ai/token)), Base's public RPC (the zero address's VVV balance, where burns go, read at each week boundary), DefiLlama (USD burned per day) and Hyperliquid (VVV price). No keys needed. Settings: `VENICE_DIGEST`, `VENICE_DIGEST_TZ`, `VENICE_ALERT_HOURS` (`0` = off).
 
 ## Security
 
@@ -170,6 +184,9 @@ Optional settings like `TIMEZONE` or `LIQ_WARN_PCT` can go under `[env]` in `fly
 | `PUMP_DIGEST` | no | `mon 09:00` | Pump weekly digest day and time, or `off` |
 | `PUMP_DIGEST_TZ` | no | `Europe/Amsterdam` | Time zone for `PUMP_DIGEST` |
 | `PUMP_ALERT_HOURS` | no | `3` | How often to check Pump for abnormal moves, `0` = off |
+| `VENICE_DIGEST` | no | `mon 09:00` | Venice weekly digest day and time, or `off` |
+| `VENICE_DIGEST_TZ` | no | `Europe/Amsterdam` | Time zone for `VENICE_DIGEST` |
+| `VENICE_ALERT_HOURS` | no | `3` | How often to check Venice for big burns and abnormal moves, `0` = off |
 | `LIQ_WARN_PCT`, `PNL_STEP_USD`, `PNL_STEP_PCT`, `FUNDING_MIN_USD`, `DAILY_SUMMARY_TIME`, `WEEKLY_SUMMARY` | no | 10, 500, 10, 1, 08:00, mon 08:00 | Starting values. `/alerts` overrides them |
 | `MONITOR_INTERVAL` | no | `30` | Seconds between liquidation/PnL checks (min 5) |
 | `LOG_LEVEL` | no | `INFO` | |

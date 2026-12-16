@@ -109,6 +109,9 @@ class Config:
     pump_digest: str = "mon 09:00"
     pump_tz: ZoneInfo = field(default_factory=lambda: ZoneInfo("Europe/Amsterdam"))
     pump_alert_hours: float = 3.0
+    venice_digest: str = "mon 09:00"
+    venice_tz: ZoneInfo = field(default_factory=lambda: ZoneInfo("Europe/Amsterdam"))
+    venice_alert_hours: float = 3.0
     monitor_interval: float = 30.0
     log_level: str = "INFO"
 
@@ -145,6 +148,9 @@ class Config:
         pump = os.getenv("PUMP_DIGEST", "mon 09:00").strip() or "off"
         parse_weekly(pump)
         pump_tz = os.getenv("PUMP_DIGEST_TZ", "Europe/Amsterdam").strip() or "Europe/Amsterdam"
+        venice = os.getenv("VENICE_DIGEST", "mon 09:00").strip() or "off"
+        parse_weekly(venice)
+        venice_tz = os.getenv("VENICE_DIGEST_TZ", "Europe/Amsterdam").strip() or "Europe/Amsterdam"
         parse_hhmm(summary)  # validate early
 
         return cls(
@@ -168,6 +174,9 @@ class Config:
             pump_digest=pump,
             pump_tz=ZoneInfo(pump_tz),
             pump_alert_hours=max(0.0, _float("PUMP_ALERT_HOURS", 3.0)),
+            venice_digest=venice,
+            venice_tz=ZoneInfo(venice_tz),
+            venice_alert_hours=max(0.0, _float("VENICE_ALERT_HOURS", 3.0)),
             monitor_interval=max(5.0, _float("MONITOR_INTERVAL", 30.0)),
             log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper(),
         )
