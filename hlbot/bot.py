@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from datetime import datetime, timezone
 from datetime import time as dtime
 from html import escape
 
@@ -20,7 +21,7 @@ from telegram.ext import (
     filters,
 )
 
-from . import fmt, kinetiq
+from . import fmt, kinetiq, lighter
 from .alerts import AlertRouter
 from .config import WEEKDAYS, Config, ConfigError, is_address, parse_hhmm, parse_weekly
 from .db import SETTINGS, Database
@@ -46,6 +47,7 @@ COMMANDS = [
     ("removewallet", "Stop watching: /removewallet label"),
     ("status", "Connection status"),
     ("kntq", "Kinetiq weekly digest: KNTQ burns, buybacks, staking, kHYPE, news"),
+    ("lighter", "Lighter weekly digest: LIT buybacks, volume, OI, TVL, fees"),
     ("help", "Show help"),
 ]
 
@@ -67,6 +69,9 @@ Full fills, liquidation warnings, liquidations, funding payments, and daily and 
 
 <b>Kinetiq</b>
 /kntq · the weekly Kinetiq digest (KNTQ price, burns, buybacks, sKNTQ, kHYPE, news). It is also sent automatically every week.
+
+<b>Lighter</b>
+/lighter · the weekly Lighter digest (LIT buybacks, volume, open interest, TVL, fees). Also sent every week, plus alerts when something looks abnormal.
 
 <b>Wallets</b>
 /wallets · /addwallet 0x… [label] · /removewallet label
@@ -147,6 +152,13 @@ class HyperliquidBot:
         self.monitor.start()
         self.schedule_summary()
         app.job_queue.run_repeating(self._prune_job, interval=86400, first=60, name="prune")
+        if self.config.lighter_alert_hours > 0:
+            app.job_queue.run_repeating(
+                self._lighter_alerts_job,
+                interval=self.config.lighter_alert_hours * 3600,
+                first=300,
+                name="lighter_alerts",
+            )
         wallets = ", ".join(label for _, label in self.db.wallets()) or "none yet, use /addwallet"
         await self.send(f"🤖 Bot started. Watching: {escape(wallets)}")
 
@@ -190,6 +202,34 @@ class HyperliquidBot:
                 name="kinetiq_digest",
             )
 
+        for job in jq.get_jobs_by_name("lighter_digest"):
+            job.schedule_removal()
+        lt = parse_weekly(self.config.lighter_digest)
+        if lt is not None:
+            day, lat = lt
+            jq.run_daily(
+                self._lighter_job,
+                time=dtime(lat.hour, lat.minute, tzinfo=self.config.lighter_tz),
+                days=((day + 1) % 7,),  # PTB counts days from Sunday = 0
+                name="lighter_digest",
+            )
+
+    async def _lighter_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
+        await self.send(escape(await lighter.digest()))
+
+    async def _lighter_alerts_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
+        now = datetime.now(timezone.utc)
+        try:
+            data = await lighter.snapshot(now, buyback_days=2)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Lighter alert check failed: %s", exc)
+            return
+        state = self.db.get_state("lighter", {}) or {}
+        for key, text in lighter.check_alerts(data, now, state):
+            if self.db.mark_sent(key):
+                await self.send(escape(text))
+        self.db.set_state("lighter", state)
+
     async def _kinetiq_job(self, context: ContextTypes.DEFAULT_TYPE) -> None:
         await self.send(escape(await kinetiq.digest()))
 
@@ -221,6 +261,7 @@ class HyperliquidBot:
             "removewallet": self.cmd_removewallet,
             "status": self.cmd_status,
             "kntq": self.cmd_kntq,
+            "lighter": self.cmd_lighter,
         }
         for name, fn in handlers.items():
             self.app.add_handler(CommandHandler(name, self._guard(fn), filters=allowed))
@@ -437,6 +478,10 @@ class HyperliquidBot:
 
     async def cmd_kntq(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await self.reply(update, escape(await kinetiq.digest()))
+
+    async def cmd_lighter(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        await self.reply(update, "Collecting Lighter data, this takes about a minute…")
+        await self.reply(update, escape(await lighter.digest()))
 
     async def cmd_status(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         now = time.time()

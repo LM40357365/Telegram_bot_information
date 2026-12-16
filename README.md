@@ -32,6 +32,7 @@ By default you get full fills, liquidation alerts, and daily and weekly summarie
 | `/wallets`, `/addwallet 0x… label`, `/removewallet label` | Manage watched wallets (subaccounts, vaults) |
 | `/status` | WebSocket and API health |
 | `/kntq` | Kinetiq digest for the last 7 full days (see below) |
+| `/lighter` | Lighter digest for the last 7 full days (see below) |
 
 Add a wallet label to any snapshot command to see only that wallet, e.g. `/positions main`.
 
@@ -61,6 +62,21 @@ Every Monday at 09:00 Amsterdam time the bot sends a Kinetiq (KNTQ / kHYPE) summ
 - New blog posts and posts in the official announcements channel, with proposals (KIPs), launches and roadmap items listed separately
 
 Data comes from the public endpoints the [kinetiq.xyz/kntq](https://kinetiq.xyz/kntq) page uses, plus kinetiq.xyz/blog, t.me/s/kinetiq_announcements and DefiLlama. No keys needed. If a source is down, only its section is left out and the message says which. Change the time with `KINETIQ_DIGEST` (e.g. `fri 18:00`, or `off`) and `KINETIQ_DIGEST_TZ`.
+
+## Lighter weekly digest and alerts
+
+Every Monday at 09:00 Amsterdam time the bot sends a Lighter summary of the previous week (Monday to Sunday, UTC), each figure compared with the week before. `/lighter` shows it on demand (it takes about a minute, because it reads every buyback fill).
+
+- **LIT buybacks**: LIT the treasury (account 0) bought on LIT/USDC, USD spent, average price, share of total and circulating supply, yearly pace, buybacks as a share of revenue, and the treasury's LIT balance (burned after each quarter)
+- **Trading**: volume, daily average, busiest and quietest day, open interest (one side), volume / OI
+- **TVL and flows**: TVL and its weekly change, deposits, withdrawals and net flow
+- **Fees and revenue** from DefiLlama, and the fee rate in bps of volume
+- **LIT**: price, average buyback price, market cap, FDV
+- **Stood out this week**: days with unusual volume, large net withdrawals or no buybacks
+
+**Alerts.** Every 3 hours the bot checks Lighter and messages you (once per day per alert) when daily volume is 2x or more, or 0.4x or less, the 30-day median; open interest moves 25% in a day; TVL falls 10% or jumps 15% in 24h; net withdrawals in a day exceed 3% of TVL; LIT moves 15% in 24h; the treasury has not bought LIT for 24 hours; or the treasury's LIT balance falls (usually the quarterly burn).
+
+Data comes from Lighter's public API (mainnet.zklighter.elliot.ai) and DefiLlama. No keys needed. Settings: `LIGHTER_DIGEST` (e.g. `fri 18:00`, or `off`), `LIGHTER_DIGEST_TZ`, and `LIGHTER_ALERT_HOURS` (`0` turns alerts off).
 
 ## Security
 
@@ -133,6 +149,9 @@ Optional settings like `TIMEZONE` or `LIQ_WARN_PCT` can go under `[env]` in `fly
 | `TIMEZONE` | no | `UTC` | IANA name, e.g. `Europe/Amsterdam` |
 | `KINETIQ_DIGEST` | no | `mon 09:00` | Kinetiq weekly digest day and time, or `off` |
 | `KINETIQ_DIGEST_TZ` | no | `Europe/Amsterdam` | Time zone for `KINETIQ_DIGEST` |
+| `LIGHTER_DIGEST` | no | `mon 09:00` | Lighter weekly digest day and time, or `off` |
+| `LIGHTER_DIGEST_TZ` | no | `Europe/Amsterdam` | Time zone for `LIGHTER_DIGEST` |
+| `LIGHTER_ALERT_HOURS` | no | `3` | How often to check Lighter for abnormal moves, `0` = off |
 | `LIQ_WARN_PCT`, `PNL_STEP_USD`, `PNL_STEP_PCT`, `FUNDING_MIN_USD`, `DAILY_SUMMARY_TIME`, `WEEKLY_SUMMARY` | no | 10, 500, 10, 1, 08:00, mon 08:00 | Starting values. `/alerts` overrides them |
 | `MONITOR_INTERVAL` | no | `30` | Seconds between liquidation/PnL checks (min 5) |
 | `LOG_LEVEL` | no | `INFO` | |

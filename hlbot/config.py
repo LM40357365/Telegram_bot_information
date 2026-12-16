@@ -103,6 +103,9 @@ class Config:
     weekly_summary: str = "mon 08:00"
     kinetiq_digest: str = "mon 09:00"
     kinetiq_tz: ZoneInfo = field(default_factory=lambda: ZoneInfo("Europe/Amsterdam"))
+    lighter_digest: str = "mon 09:00"
+    lighter_tz: ZoneInfo = field(default_factory=lambda: ZoneInfo("Europe/Amsterdam"))
+    lighter_alert_hours: float = 3.0
     monitor_interval: float = 30.0
     log_level: str = "INFO"
 
@@ -133,6 +136,9 @@ class Config:
         kinetiq = os.getenv("KINETIQ_DIGEST", "mon 09:00").strip() or "off"
         parse_weekly(kinetiq)
         kinetiq_tz = os.getenv("KINETIQ_DIGEST_TZ", "Europe/Amsterdam").strip() or "Europe/Amsterdam"
+        lighter = os.getenv("LIGHTER_DIGEST", "mon 09:00").strip() or "off"
+        parse_weekly(lighter)
+        lighter_tz = os.getenv("LIGHTER_DIGEST_TZ", "Europe/Amsterdam").strip() or "Europe/Amsterdam"
         parse_hhmm(summary)  # validate early
 
         return cls(
@@ -150,6 +156,9 @@ class Config:
             weekly_summary=weekly,
             kinetiq_digest=kinetiq,
             kinetiq_tz=ZoneInfo(kinetiq_tz),
+            lighter_digest=lighter,
+            lighter_tz=ZoneInfo(lighter_tz),
+            lighter_alert_hours=max(0.0, _float("LIGHTER_ALERT_HOURS", 3.0)),
             monitor_interval=max(5.0, _float("MONITOR_INTERVAL", 30.0)),
             log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper(),
         )
